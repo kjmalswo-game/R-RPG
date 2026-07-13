@@ -1,0 +1,2334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>알알피지 - 당신의 선택이 생사를 가릅니다</title>
+    <style>
+        /* 라이트/다크 모드 변수 */
+        :root {
+            --bg-color: #f4f6f8;
+            --panel-bg: #ffffff;
+            --text-color: #333333;
+            --sub-text: #666666;
+            --accent: #2c3e50;
+            --border-color: #e0e0e0;
+            --btn-bg: #3498db;
+            --btn-hover: #2980b9;
+            --btn-text: #ffffff;
+            --hp-color: #e74c3c;
+            --exp-color: #9b59b6;
+            --gold-color: #f1c40f;
+            --gem-color: #00ffff;
+            --block-color: #3498db;
+            --poison-color: #27ae60;
+            --boss-color: #8e44ad;
+            --resist-color: #16a085;
+            --thorns-color: #d35400; 
+        }
+
+        body.dark-mode {
+            --bg-color: #1a1a1a;
+            --panel-bg: #2d2d2d;
+            --text-color: #e0e0e0;
+            --sub-text: #aaaaaa;
+            --accent: #d4af37;
+            --border-color: #444444;
+            --btn-bg: #4CAF50;
+            --btn-hover: #45a049;
+            --btn-text: #ffffff;
+            --boss-color: #9b59b6;
+            --poison-color: #2ecc71; 
+            --resist-color: #1abc9c;
+            --thorns-color: #e67e22;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 20px; display: flex; justify-content: center; transition: background-color 0.3s, color 0.3s; }
+        #game-container { width: 100%; max-width: 900px; background-color: var(--panel-bg); border-radius: 12px; padding: 30px; box-shadow: 0 8px 24px rgba(0,0,0,0.1); position: relative; }
+        
+        #theme-toggle { position: fixed; top: 15px; right: 15px; background: var(--panel-bg); border: 1px solid var(--border-color); color: var(--text-color); padding: 6px 12px; border-radius: 20px; cursor: pointer; z-index: 9999; font-size: 13px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2); transition: 0.2s; }
+        #theme-toggle:hover { transform: scale(1.05); }
+
+        h1, h2, h3 { color: var(--accent); margin-top: 0; }
+        .screen { display: none; animation: fadeIn 0.3s; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* 버튼 및 패널 */
+        .btn { background-color: var(--btn-bg); color: var(--btn-text); border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 15px; font-weight: bold; transition: 0.2s; display: inline-block; text-align: center; }
+        .btn:hover { background-color: var(--btn-hover); transform: translateY(-2px); }
+        .btn-danger { background-color: #e74c3c; }
+        .btn-danger:hover { background-color: #c0392b; }
+        .btn-gold { background-color: var(--gold-color); color: #333; }
+        .btn-gold:hover { background-color: #f39c12; }
+        .btn-gray { background-color: #7f8c8d; color: white; }
+        .btn-gray:hover { background-color: #636e72; }
+        .btn-small { padding: 6px 12px; font-size: 13px; }
+        .btn-large { padding: 15px 30px; font-size: 18px; width: 100%; max-width: 300px; margin: 10px auto; display: block; }
+        .btn:disabled, .btn-gold:disabled { background-color: #7f8c8d !important; color: #d0d0d0 !important; cursor: not-allowed !important; transform: none !important; box-shadow: none !important; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .panel { border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; background: var(--bg-color); }
+        
+        .item { border: 1px solid var(--border-color); padding: 12px; margin-bottom: 8px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; background-color: var(--panel-bg); }
+        .item-info { display: flex; flex-direction: column; }
+        .item-name { font-weight: bold; font-size: 15px; }
+        .item-desc { font-size: 13px; color: var(--sub-text); }
+        .scroll-list { max-height: 500px; overflow-y: auto; padding-right: 5px; }
+
+        /* 개편된 스탯 툴팁 */
+        .stat-grid { display: flex; flex-wrap: wrap; gap: 15px; font-size: 15px; }
+        .stat-grid > div { padding: 5px 0; border-bottom: 1px dashed var(--border-color); position: relative; cursor: help; display: inline-block; width: max-content; }
+        
+        .stat-tooltip {
+            visibility: hidden; width: max-content; min-width: 140px; max-width: 260px;
+            background-color: rgba(20,20,20,0.95); color: #f0f0f0;
+            text-align: left; border-radius: 6px; padding: 10px;
+            position: absolute; z-index: 1000; top: 110%; left: 0; 
+            opacity: 0; transition: opacity 0.2s; font-size: 12px; border: 1px solid var(--accent); pointer-events: none; line-height: 1.4; box-shadow: 0 4px 10px rgba(0,0,0,0.4); white-space: nowrap;
+        }
+        .stat-grid > div:hover .stat-tooltip { visibility: visible; opacity: 1; }
+
+        /* 바 디자인 (방어력 역방향 시각화 적용) */
+        .bar-container { position: relative; width: 100%; background: var(--border-color); border-radius: 6px; margin: 5px 0; overflow: hidden; height: 24px; }
+        .hp-bar { position: absolute; left: 0; top: 0; height: 100%; background: var(--hp-color); transition: width 0.3s ease-in-out; z-index: 1; }
+        .block-bar { position: absolute; top: 0; height: 100%; background: #3498db; transition: width 0.3s ease-in-out, left 0.3s ease-in-out; box-sizing: border-box; z-index: 2; border-left: 2px solid rgba(255,255,255,0.7); }
+        .poison-bar { position: absolute; top: 0; height: 100%; background: #145a32; transition: width 0.3s ease-in-out, left 0.3s ease-in-out; z-index: 3; }
+        .exp-bar { position: absolute; left: 0; top: 0; background: var(--exp-color); height: 100%; transition: width 0.3s; z-index: 1; }
+        .bar-text { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; color: white; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); z-index: 10; margin: 0; }
+
+        #combat-log { height: 250px; overflow-y: auto; background: var(--bg-color); border: 1px solid var(--border-color); padding: 15px; border-radius: 8px; line-height: 1.6; margin-top: 20px; font-size: 15px; }
+        
+        .level-badge { display: inline-block; background-color: var(--accent); color: white; padding: 5px 12px; border-radius: 20px; font-size: 18px; font-weight: bold; margin-right: 10px; }
+        .gold-display { font-size: 18px; font-weight: bold; color: var(--gold-color); display: flex; align-items: center; gap: 5px; }
+        .gem-display { font-size: 18px; font-weight: bold; color: var(--gem-color); display: flex; align-items: center; gap: 5px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+        
+        input[type="text"], select { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid var(--border-color); border-radius: 5px; background: var(--bg-color); color: var(--text-color); box-sizing: border-box; font-size: 16px; }
+        .boss-warning { background-color: rgba(231, 76, 60, 0.1); border-color: var(--hp-color); border-width: 2px; }
+
+        /* 레벨업 카드 */
+        .perk-card { background: var(--panel-bg); border: 2px solid var(--border-color); border-radius: 10px; padding: 20px; text-align: center; cursor: pointer; transition: 0.2s; position: relative; overflow: hidden; }
+        .perk-card:hover { border-color: var(--accent); transform: translateY(-5px); }
+        
+        .card-warrior { border-color: #e67e22 !important; background: rgba(230, 126, 34, 0.05) !important; }
+        .card-warrior h3 { color: #e67e22 !important; }
+        .job-card-warrior { background: linear-gradient(135deg, #fdf2e9, #f5cba7) !important; border-color: #e67e22 !important; box-shadow: 0 4px 15px rgba(230, 126, 34, 0.3) !important; }
+        .job-card-warrior .job-tag { background: #e67e22; color: white; }
+        
+        .card-rogue { border-color: #2ecc71 !important; background: rgba(46, 204, 113, 0.05) !important; }
+        .card-rogue h3 { color: #2ecc71 !important; }
+        .job-card-rogue { background: linear-gradient(135deg, #eafaf1, #a9dfbf) !important; border-color: #2ecc71 !important; box-shadow: 0 4px 15px rgba(46, 204, 113, 0.3) !important; }
+        .job-card-rogue .job-tag { background: #2ecc71; color: white; }
+        
+        .card-mage { border-color: #3498db !important; background: rgba(52, 152, 219, 0.05) !important; }
+        .card-mage h3 { color: #3498db !important; }
+        .job-card-mage { background: linear-gradient(135deg, #ebf5fb, #aed6f1) !important; border-color: #3498db !important; box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3) !important; }
+        .job-card-mage .job-tag { background: #3498db; color: white; }
+
+        .card-berserker { border-color: #e74c3c !important; background: rgba(231, 76, 60, 0.05) !important; }
+        .card-berserker h3 { color: #e74c3c !important; }
+        .job-card-berserker { background: linear-gradient(135deg, #fcebeb, #f5b7b1) !important; border-color: #e74c3c !important; box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3) !important; }
+        .job-card-berserker .job-tag { background: #e74c3c; color: white; }
+        
+        body.dark-mode .job-card-warrior { background: linear-gradient(135deg, #4a3018, #784a1e) !important; }
+        body.dark-mode .job-card-rogue { background: linear-gradient(135deg, #1e3d2f, #235d3a) !important; }
+        body.dark-mode .job-card-mage { background: linear-gradient(135deg, #1a334a, #214f73) !important; }
+        body.dark-mode .job-card-berserker { background: linear-gradient(135deg, #4a2323, #782828) !important; }
+		body.dark-mode .job-card-reaper { background: linear-gradient(135deg, #2c1a35, #512e5f) !important; }
+
+        .job-tag { position: absolute; top: 0; left: 0; width: 100%; font-size: 11px; font-weight: bold; padding: 3px 0; text-transform: uppercase; letter-spacing: 1px; }
+        .class-guide-text { font-size: 14px; color: var(--sub-text); line-height: 1.6; }
+        .class-guide-text span { font-weight: bold; }
+
+        /* 팝업 모달 UI (공통) */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-overlay.active { display: flex; animation: fadeIn 0.2s; }
+        .modal-content { background: var(--bg-color); width: 95%; max-width: 850px; max-height: 90vh; border-radius: 12px; padding: 25px; overflow-y: auto; position: relative; border: 1px solid var(--border-color); box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        .modal-close { position: absolute; top: 15px; right: 20px; font-size: 28px; cursor: pointer; background: none; border: none; color: var(--text-color); transition: 0.2s; }
+        .modal-close:hover { color: var(--hp-color); transform: scale(1.1); }
+        
+        .equip-slot { background: var(--panel-bg); border: 2px dashed var(--border-color); border-radius: 8px; padding: 15px; margin-bottom: 12px; display: flex; align-items: center; gap: 15px; transition: 0.2s; cursor: pointer; }
+        .equip-slot.filled { border-style: solid; border-color: var(--accent); background: var(--bg-color); }
+        .equip-slot:hover { border-color: var(--hp-color); }
+        .slot-icon { font-size: 24px; width: 45px; height: 45px; display: flex; justify-content: center; align-items: center; background: rgba(0,0,0,0.05); border-radius: 8px; border: 1px solid var(--border-color); }
+        
+        /* 인벤토리 가로형 직사각형 그리드 */
+        .inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 12px; padding-right: 5px; }
+        .inv-item { background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px; text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; justify-content: center; align-items: center; aspect-ratio: 1.3 / 1; position: relative; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .inv-item:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 5px 10px rgba(0,0,0,0.2); }
+        .inv-item .inv-name { font-size: 14px; font-weight: bold; margin-top: 5px; word-break: keep-all; line-height: 1.3; } 
+        .inv-item .inv-count { position: absolute; top: -6px; right: -6px; background: var(--hp-color); color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 11px; display: flex; justify-content: center; align-items: center; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.5); z-index: 5; }
+        
+        .inv-item .tooltip, .rune-item .tooltip { visibility: hidden; width: 170px; background-color: rgba(30,30,30,0.95); color: #fff; text-align: center; border-radius: 6px; padding: 8px; position: absolute; z-index: 100; bottom: 105%; left: 50%; transform: translateX(-50%); opacity: 0; transition: opacity 0.2s; font-size: 12px; border: 1px solid var(--accent); pointer-events: none; line-height: 1.3; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .inv-item:hover .tooltip, .rune-item:hover .tooltip { visibility: visible; opacity: 1; }
+
+        /* 룬 아이템 디자인 */
+        .rune-item { background: var(--panel-bg); border: 2px solid var(--border-color); border-radius: 8px; width: 48px; height: 48px; display: flex; justify-content: center; align-items: center; font-size: 26px; cursor: pointer; position: relative; transition: 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .rune-item:hover { border-color: var(--accent); transform: translateY(-2px); }
+        .rune-item.active { border-color: var(--gold-color); background: rgba(241, 196, 15, 0.1); }
+
+        /* 저주 사신 디자인 */
+        :root { --curse-color: #8e44ad; }
+        body.dark-mode { --curse-color: #9b59b6; }
+        .curse-bar { position: absolute; left: 0; top: 0; height: 100%; background: var(--curse-color); transition: width 0.3s ease-in-out; z-index: 4; border-right: 2px solid rgba(255,255,255,0.7); box-sizing: border-box; opacity: 0.85; }
+        .card-reaper { border-color: #8e44ad !important; background: rgba(142, 68, 173, 0.05) !important; }
+        .card-reaper h3 { color: #8e44ad !important; }
+        .job-card-reaper { background: linear-gradient(135deg, #f4ecf7, #d2b4de) !important; border-color: #8e44ad !important; box-shadow: 0 4px 15px rgba(142, 68, 173, 0.3) !important; }
+        .job-card-reaper .job-tag { background: #8e44ad; color: white; }
+		
+		/* 유물 아이템 디자인 */
+        .relic-item { background: var(--panel-bg); border: 2px solid var(--gold-color); border-radius: 50%; width: 45px; height: 45px; display: flex; justify-content: center; align-items: center; font-size: 24px; cursor: help; position: relative; box-shadow: 0 0 10px rgba(241, 196, 15, 0.3); transition: 0.2s; }
+        .relic-item:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(241, 196, 15, 0.5); }
+        .relic-item .tooltip { visibility: hidden; width: 180px; background-color: rgba(20,20,20,0.95); color: #fff; text-align: center; border-radius: 6px; padding: 10px; position: absolute; z-index: 100; top: 115%; left: 50%; transform: translateX(-50%); opacity: 0; transition: 0.2s; font-size: 13px; border: 1px solid var(--gold-color); pointer-events: none; line-height: 1.4; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        .relic-item:hover .tooltip { visibility: visible; opacity: 1; }
+        
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <button id="theme-toggle" onclick="Game.toggleTheme()">🌙 다크 모드로 변경</button>
+
+    <!-- 1. 로비 화면 -->
+    <div id="screen-lobby" class="screen active" style="text-align: center; padding-top: 50px;">
+        <h1 style="font-size: 40px; margin-bottom: 10px;">알알피지</h1>
+        <p style="color: var(--sub-text); margin-bottom: 10px;">당신의 선택이 생사를 가릅니다.</p>
+        <p style="color: var(--sub-text); font-weight: bold; margin-bottom: 50px;">제작자: 김민재</p>
+        
+        <div style="display: flex; flex-direction: column; gap: 15px; align-items: center;">
+            <button id="btn-continue" class="btn btn-large btn-gold" style="display: none; margin: 0;" onclick="Game.loadGame()">불러오기</button>
+            <button class="btn btn-large" style="margin: 0;" onclick="Game.showCreation()">새 게임 시작</button>
+        </div>
+    </div>
+
+    <!-- 2. 캐릭터 생성 화면 -->
+    <div id="screen-creation" class="screen">
+        <h1 style="text-align: center;">모험가 등록</h1>
+        <div class="panel" style="max-width: 400px; margin: 0 auto;">
+            <label for="player-name">이름:</label>
+            <input type="text" id="player-name" placeholder="용사의 이름을 입력하세요" value="김초보">
+            <label for="starting-bonus">초기 특전 선택:</label>
+            <select id="starting-bonus"></select>
+            <button class="btn btn-large" onclick="Game.enterTownFromCreation()" style="width: 100%; margin-top: 20px;">마을로 진입한다</button>
+        </div>
+    </div>
+
+    <!-- 3. 마을 화면 -->
+    <div id="screen-town" class="screen">
+        
+        <div id="town-relics-panel" class="panel" style="margin-bottom: 20px; text-align: center; display: none;">
+            <h3 style="margin-top: 0; margin-bottom: 15px; font-size: 16px; color: var(--gold-color);">🏆 수집한 유물</h3>
+            <div id="town-relics-container" style="display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;"></div>
+        </div>
+        
+        <div class="panel" style="margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                    <div style="display: flex; align-items: center;">
+                        <span id="town-level-badge" class="level-badge">Lv.1</span>
+                        <h2 id="town-player-name" style="margin: 0; font-size: 24px;"></h2>
+                    </div>
+                    <div style="font-size: 14px; color: var(--sub-text); margin-top: 8px;">
+                        <strong>초기 특전:</strong> <span id="town-bonus-name" style="color: var(--accent); font-weight: bold;"></span>
+                    </div>
+                </div>
+                <!-- 꼬여있던 부분 수정 완료 -->
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <div id="town-lives-display" style="font-size: 20px; letter-spacing: 2px;">❤️❤️❤️</div>
+                        <div class="gem-display">💎 <span id="town-gem">0</span></div>
+                        <div class="gold-display">🪙 <span id="town-gold">50</span> G</div>
+                    </div>
+                    <button class="btn btn-small" style="background-color: var(--accent); color: white;" onclick="Game.saveGame()">💾 진행 상황 저장</button>
+                </div>
+            </div>
+            
+            <div class="grid-2" style="gap: 15px; margin-top: 10px;">
+                <div>
+                    <span style="font-size:13px; font-weight:bold;">체력</span>
+                    <div class="bar-container">
+                        <div id="town-hp-bar" class="hp-bar"></div>
+                        <div id="town-hp-text" class="bar-text"></div>
+                    </div>
+                </div>
+                <div>
+                    <span style="font-size:13px; font-weight:bold;">경험치</span>
+                    <div class="bar-container">
+                        <div id="town-exp-bar" class="exp-bar"></div>
+                        <div id="town-exp-text" class="bar-text"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="grid-2">
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+                <div class="panel">
+                    <h3>🏕️ 마을 시설</h3>
+                    <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 15px;">
+                        <button class="btn btn-gold" onclick="Game.visitInn()">🛏️ 여관에서 휴식 (20G) - 체력 전부 회복</button>
+                        <button class="btn" style="background-color: #9b59b6;" onclick="Game.openShop()">⚒️ 대장간 입장</button>
+                        <button id="btn-train" class="btn" style="background-color: #e67e22;" onclick="Game.trainStats()">⚔️ 훈련하기 - 무작위 스탯 증가</button>
+                    </div>
+                </div>
+                <div class="panel">
+                    <h3>📊 현재 스탯 <span style="font-size:12px; font-weight:normal; color:var(--sub-text);">(마우스를 올리면 상세 확인 가능)</span></h3>
+                    <div id="player-stats" class="stat-grid"></div>
+                </div>
+            </div>
+            
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+                <div id="panel-explore" class="panel" style="border: 2px solid var(--accent); transition: 0.3s; text-align: center;">
+                    <h3 style="margin-top:0;">탐험 <span id="stage-info" style="font-size: 14px; font-weight: normal; color: var(--sub-text);"></span></h3>
+                    <button id="btn-explore" class="btn btn-large" style="width:100%; margin: 10px 0;" onclick="Game.enterCombat()">⚔️ 다음 스테이지 출발</button>
+                </div>
+                <div class="panel" style="text-align: center; border: 2px dashed var(--accent);">
+                    <h3 style="margin-top:0;">🎒 소지품 및 장비</h3>
+                    <p style="font-size: 13px; color: var(--sub-text); margin-bottom: 10px;">전리품 및 무기/방어구를 관리합니다.</p>
+                    <button class="btn" style="background-color: var(--accent); width: 100%;" onclick="Game.openInventory()">인벤토리 & 장비 관리</button>
+                    <button class="btn" style="background-color: #8e44ad; width: 100%; margin-top: 10px;" onclick="Game.openRuneModal()">🔯 룬 세팅</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel" style="margin-top: 20px;">
+            <h3>📜 전직 가이드</h3>
+            <div class="grid-2 class-guide-text">
+                <div><span style="color: #e67e22;">🛡️ 전사:</span> 조금 둔하지만, 우수한 체력과 방어력을 가졌습니다.</div>
+                <div><span style="color: #2ecc71;">⚡ 도적:</span> 치명타에 특화되어 있으며, 회피율을 기반으로 변수를 창출합니다.</div>
+                <div><span style="color: #3498db;">🧙‍♂️ 마법사:</span> 체력은 낮지만, 강력한 공격력과 맹독을 부여합니다.</div>
+                <div><span style="color: #e74c3c;">🩸 버서커:</span> 적의 체력을 흡수해가며, 높은 생존력을 바탕으로 싸웁니다.</div>
+                <div><span style="color: #8e44ad;">💀 사신:</span> 저주를 걸어 적을 즉사시키며, 데미지를 반사하여 맞서 싸웁니다.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4.'대장간 화면 -->
+    <div id="screen-shop" class="screen">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <button class="btn" onclick="Game.renderTown()">🔙 마을로 돌아가기</button>
+                <h1 style="margin: 0;">⚒️ 대장간</h1>
+            </div>
+            <div style="display: flex; align-items: center; gap: 15px; font-size: 18px; font-weight: bold;">
+                보유 재화: <span style="color: var(--gem-color);">💎 <span id="shop-gem">0</span></span>
+                <span style="color: var(--border-color);">|</span>
+                <span style="color: var(--gold-color);">🪙 <span id="shop-gold">0</span> G</span>
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border-color); padding-bottom: 10px; margin-bottom: 15px;">
+                    <h2 style="margin: 0;">구매하기</h2>
+                    <div id="shop-filter-container" style="display: flex; gap: 5px;">
+                        <button id="filter-default" class="btn btn-small" onclick="Game.sortShop('default')">전체</button>
+                        <button id="filter-weapon" class="btn btn-small btn-gray" onclick="Game.sortShop('weapon')">🗡️ 무기</button>
+                        <button id="filter-armor" class="btn btn-small btn-gray" onclick="Game.sortShop('armor')">👕 방어구</button>
+                        <button id="filter-accessory" class="btn btn-small btn-gray" onclick="Game.sortShop('accessory')">💍 장신구</button>
+                    </div>
+                </div>
+                <div id="shop-buy-list" class="scroll-list"></div>
+            </div>
+            <div class="panel">
+                <h2 style="margin-bottom: 30px;">판매하기</h2>
+                <div id="shop-sell-list" class="scroll-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. 전투 화면 -->
+    <div id="screen-combat" class="screen">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1 style="margin: 0;" id="combat-title">전투 준비...</h1>
+            <div id="combat-lives-display" style="font-size: 20px; letter-spacing: 2px;">❤️❤️❤️</div>
+        </div>
+        
+        <div class="grid-2" style="margin-bottom: 20px;">
+            <div class="panel" style="border-left: 4px solid var(--btn-bg);">
+                <h2 id="combat-player-name" style="color: var(--accent); margin-top: 0; margin-bottom: 5px;"></h2>
+                <div id="combat-player-traits" style="font-size: 13px; color: var(--gold-color); font-weight: bold; margin-bottom: 10px; min-height: 18px;"></div>
+                <div class="bar-container">
+                    <div id="combat-player-hp-bar" class="hp-bar" style="width: 100%"></div>
+                    <div id="combat-player-curse-bar" class="curse-bar" style="width: 0%"></div>
+                    <div id="combat-player-block-bar" class="block-bar" style="width: 0%"></div>
+                    <div id="combat-player-poison-bar" class="poison-bar" style="width: 0%"></div>
+                    <div id="combat-player-hp-text" class="bar-text">100/100</div>
+                </div>
+                <div id="combat-player-status" style="color: var(--poison-color); font-size: 14px; font-weight: bold; margin-top:5px;"></div>
+            </div>
+            <div class="panel" id="enemy-panel" style="border-left: 4px solid var(--hp-color);">
+                <h2 id="combat-enemy-name" style="color: var(--hp-color); margin-top: 0; margin-bottom: 5px;"></h2>
+                <div id="combat-enemy-traits" style="font-size: 13px; color: var(--gold-color); font-weight: bold; margin-bottom: 10px; min-height: 18px;"></div>
+                <div class="bar-container">
+                    <div id="combat-enemy-hp-bar" class="hp-bar" style="width: 100%"></div>
+                    <div id="combat-enemy-curse-bar" class="curse-bar" style="width: 0%"></div>
+                    <div id="combat-enemy-block-bar" class="block-bar" style="width: 0%"></div>
+                    <div id="combat-enemy-poison-bar" class="poison-bar" style="width: 0%"></div>
+                    <div id="combat-enemy-hp-text" class="bar-text">100/100</div>
+                </div>
+                <div id="combat-enemy-status" style="color: var(--poison-color); font-size: 14px; font-weight: bold; margin-top:5px;"></div>
+            </div>
+        </div>
+        <div id="combat-log"></div>
+        <div style="text-align: center; margin-top: 20px; display: flex; justify-content: center; gap: 10px;">
+            <button id="btn-abort-combat" class="btn btn-large" style="display: none;" onclick="Game.abortCombat()">🔙 마을로 되돌아가기</button>
+            <button id="btn-toggle-speed" class="btn btn-gray" style="display: none;" onclick="Game.toggleSpeed()">⏩ 속도: x1</button>
+            <button id="btn-toggle-combat" class="btn btn-large btn-gold" style="display: none;" onclick="Game.toggleCombat()">⚔️ 전투 시작</button>
+            <button id="btn-return-town" class="btn btn-large" style="display: none;" onclick="Game.returnToTown()">마을로 돌아가기</button>
+            <button id="btn-restart-game" class="btn btn-large btn-danger" style="display: none;" onclick="Game.restartGame()">🔄 처음부터 다시 도전하기</button>
+        </div>
+    </div>
+
+    <!-- 6. 레벨업 화면 -->
+    <div id="screen-levelup" class="screen">
+        <h1 style="text-align: center;">✨ 레벨 업!</h1>
+        <p style="text-align: center; color: var(--sub-text);">새로운 능력을 선택하여 빌드를 완성하세요.</p>
+        <div id="perk-choices" class="grid-2" style="grid-template-columns: 1fr 1fr 1fr; margin-top: 30px;"></div>
+        
+        <div class="panel" style="margin-top: 30px;">
+            <h3>📊 현재 스탯 <span style="font-size:12px; font-weight:normal; color:var(--sub-text);">(마우스를 올리면 상세 확인 가능)</span></h3>
+            <div id="levelup-player-stats" class="stat-grid" style="justify-content: center;"></div>
+        </div>
+    </div>
+
+    <!-- 7. 랜덤 인카운터 화면 -->
+    <div id="screen-encounter" class="screen">
+        <h1 style="text-align: center; color: var(--accent);">❓ 미지의 사건</h1>
+        <div class="panel" style="max-width: 600px; margin: 0 auto; text-align: center;">
+            <h2 id="enc-title" style="color: var(--gold-color); font-size: 22px;">이벤트 제목</h2>
+            <p id="enc-desc" style="font-size: 16px; line-height: 1.6; margin-bottom: 30px; color: var(--text-color);">설명</p>
+            <div id="enc-choices" style="display: flex; flex-direction: column; gap: 15px;"></div>
+            
+            <div id="enc-result" style="display: none; margin-top: 20px; padding: 20px; border: 2px dashed var(--accent); border-radius: 8px; background: rgba(0,0,0,0.03);">
+                <p id="enc-result-text" style="font-size: 16px; font-weight: bold; line-height: 1.5;"></p>
+                <button class="btn btn-large btn-gold" style="margin-top: 15px;" onclick="Game.finishEncounter()">마을로 귀환하기</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- 팝업 인벤토리 & 장비 모달 -->
+<div id="inventory-modal" class="modal-overlay" onclick="if(event.target === this) Game.closeInventory()">
+    <div class="modal-content">
+        <button class="modal-close" onclick="Game.closeInventory()">×</button>
+        <h2 style="margin-top:0; border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">🎒 인벤토리 & 장비 관리</h2>
+        <div class="grid-2">
+            <div>
+                <h3 style="color: var(--accent);">🛡️ 장착 중인 장비</h3>
+                <div id="modal-equip-slots"></div>
+            </div>
+            <div>
+                <h3 style="color: var(--accent);">📦 소지품</h3>
+                <div id="modal-inventory-grid" class="inventory-grid"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 팝업 룬 세팅 모달 -->
+<div id="rune-modal" class="modal-overlay" onclick="if(event.target === this) Game.closeRuneModal()">
+    <div class="modal-content" style="max-width: 720px;">
+        <button class="modal-close" onclick="Game.closeRuneModal()">×</button>
+        <h2 style="margin-top:0; border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">🔯 룬 세팅</h2>
+        <div class="grid-2">
+            <div>
+                <h3 style="color: var(--accent);">장착 중인 룬</h3>
+                <p style="font-size:12px; color:var(--sub-text); margin-top:-10px;">클릭하여 장착을 해제할 수 있습니다.</p>
+                <div id="modal-equipped-runes" style="display:flex; flex-direction:column; gap:12px;"></div>
+            </div>
+            <div>
+                <h3 style="color: var(--accent);">메인 룬 (택 1)</h3>
+                <div id="modal-main-runes" style="display:flex; gap:10px; margin-bottom: 20px;"></div>
+                
+                <h3 style="color: var(--accent);">서브 룬 (택 2)</h3>
+                <div id="modal-sub-runes" style="display:flex; flex-wrap:wrap; gap:10px;"></div>
+            </div>
+        </div>
+        <div style="text-align: center; margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+            <button class="btn btn-large btn-gold" onclick="Game.saveRunes()" style="margin:0 auto;">
+                💾 룬 설정 저장 <span id="rune-save-cost" style="font-size:14px; margin-left:5px;"></span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+window.addEventListener('beforeunload', (event) => {
+    event.preventDefault();
+    event.returnValue = ''; 
+});
+
+/** * [DB: 모든 게임 데이터 집합] */
+const DB = {
+    classes: {
+        beginner: { id: 'beginner', name: '모험가', hp: 50, atk: 5, def: 0, critRate: 0.03, evasion: 0.03, poisonResist: 0, thorns: 0 },
+        warrior: { id: 'warrior', name: '전사', hp: 80, atk: 3, def: 8, critRate: 0.05, evasion: 0, poisonResist: 0, thorns: 0 },
+        rogue: { id: 'rogue', name: '도적', hp: 50, atk: 12, def: 3, critRate: 0.15, evasion: 0.15, poisonResist: 0, thorns: 0 },
+        mage: { id: 'mage', name: '마법사', hp: 40, atk: 15, def: 3, critRate: 0.05, evasion: 0.05, poison: 3, poisonResist: 0, thorns: 0 },
+        berserker: { id: 'berserker', name: '버서커', hp: 70, atk: 8, def: 5, critRate: 0.10, evasion: 0, lifesteal: 0.05, poisonResist: 0, thorns: 0 },
+        reaper: { id: 'reaper', name: '사신', hp: 65, atk: 8, def: 3, critRate: 0.05, evasion: 0.05, curse: 3, poisonResist: 0, thorns: 0.05 }
+    },
+    bonuses: [
+        { id: 'health', name: '❤️ 과체중 (최대 체력 +40%)', apply: (p) => { p.bonusMultipliers.hp *= 1.40; } },
+        { id: 'vampire', name: '🦇 수아레즈 (기본 피흡 +15%)', apply: (p) => { p.bonusStats.lifesteal += 0.15; } },
+        { id: 'chemist', name: '🧪 화학자 (공격력의 15%만큼 독 부여)', apply: (p) => { p.bonusStats.atkToPoison = (p.bonusStats.atkToPoison || 0) + 0.15; } },
+        { id: 'exp_boost', name: '🧠 깨달음 (획득 경험치 +25%)', apply: (p) => { p.bonusStats.expBonus += 0.25; } },
+        { id: 'cursed_doll', name: '🪆 저주인형 (받은 피해의 25%만큼 저주 부여)', apply: (p) => { p.bonusStats.curseReflect = 0.25; } },
+        { id: 'gold_spoon', name: '💰 금수저 (300골드로 시작)', apply: (p) => { p.gold += 250; } }
+    ],
+	relics: {
+        golden_chalice: { 
+            id: 'golden_chalice', name: '황금 성배', icon: '🏺', 
+            desc: '전투 승리 시 체력을 +15 회복합니다.',
+            // 승리 시 실행될 효과
+            onCombatVictory: (player, pState, logCombat) => {
+                player.hp = Math.min(pState.stats.maxHp, player.hp + 15);
+                logCombat(`🏺 [황금 성배] 유물의 힘으로 체력을 +15 회복했습니다.`, 'var(--hp-color)');
+            }
+        },
+        cursed_skull: { 
+            id: 'cursed_skull', name: '저주받은 해골', icon: '💀', 
+            desc: '전투 시작 시 적에게 저주를 10스택 부여합니다.',
+            // 전투 시작 시 실행될 효과
+            onCombatStart: (enemy, logCombat) => {
+                enemy.curseStacks += 10;
+                logCombat(`💀 [저주받은 해골] 유물의 힘으로 적에게 저주가 10 중첩되었습니다.`, 'var(--curse-color)');
+            }
+        },
+        // 스탯만 올려주는 유물들 (getStats에서 알아서 처리)
+        giant_heart: { id: 'giant_heart', name: '거인의 심장', icon: '🫀', stats: { mulHp: 0.20 }, desc: '최대 체력 +20%' },
+        assassin_mark: { id: 'assassin_mark', name: '암살자의 표식', icon: '👁️', stats: { critRate: 0.05, armorPen: 0.05 }, desc: '치명타 확률 +5%, 방어관통 +5%' },
+        vampire_blood: { id: 'vampire_blood', name: '흡혈귀의 피', icon: '🩸', stats: { lifesteal: 0.08 }, desc: '피흡 +8%' }
+    },
+	
+    runes: {
+        main: {
+            valor: { id: 'valor', name: '용맹의 룬', icon: '⚔️', type: 'main', stats: { mulHp: 0.09, mulAtk: 0.07, lifesteal: 0.06 }, desc: '최대 체력 +9%, 공격력 +7%, 피흡 +6%' },
+            spell: { id: 'spell', name: '주문의 룬', icon: '🪄', type: 'main', stats: { mulPoison: 0.15, evasion: 0.07 }, desc: '독 부여 +15%, 회피율 +7%' },
+            light: { id: 'light', name: '빛의 룬', icon: '✨', type: 'main', stats: { armorPen: 0.1, critRate: 0.07 }, desc: '방어관통 +15%, 치명타 +7%' },
+            dark: { id: 'dark', name: '어둠의 룬', icon: '🌑', type: 'main', stats: { mulCurse: 0.15, poisonResist: 0.07 }, desc: '저주 부여 +15%, 독 내성 +7%' }
+        },
+        sub: {
+            hp: { id: 'hp', name: '생명', icon: '❤️', type: 'sub', stats: { mulHp: 0.08 }, desc: '최대 체력 +8%' },
+            atk: { id: 'atk', name: '투지', icon: '🗡️', type: 'sub', stats: { mulAtk: 0.08 }, desc: '공격력 +8%' },
+            def: { id: 'def', name: '수호', icon: '🛡️', type: 'sub', stats: { mulDef: 0.08 }, desc: '방어력 +8%' },
+            crit: { id: 'crit', name: '정밀', icon: '⚡', type: 'sub', stats: { critRate: 0.07 }, desc: '치명타 확률 +7%' },
+            ev: { id: 'ev', name: '민첩', icon: '💨', type: 'sub', stats: { evasion: 0.07 }, desc: '회피율 +7%' },
+            poison: { id: 'poison', name: '맹독', icon: '☠️', type: 'sub', stats: { mulPoison: 0.08 }, desc: '독 부여 +8%' },
+            pen: { id: 'pen', name: '관통', icon: '🎯', type: 'sub', stats: { armorPen: 0.07 }, desc: '방어관통 +7%' },
+            ls: { id: 'ls', name: '흡혈', icon: '🩸', type: 'sub', stats: { lifesteal: 0.07 }, desc: '피흡 +7%' },
+            doom: { id: 'doom', name: '파멸', icon: '🔮', type: 'sub', stats: { mulCurse: 0.08 }, desc: '저주 부여 +8%' },
+            thorns: { id: 'thorns', name: '반사', icon: '🌵', type: 'sub', stats: { thorns: 0.08 }, desc: '가시 +8%' },
+            presist: { id: 'presist', name: '정화', icon: '🌿', type: 'sub', stats: { poisonResist: 0.07 }, desc: '독 내성 +7%' },
+            gold: { id: 'gold', name: '풍요', icon: '🪙', type: 'sub', stats: { goldBonus: 0.30 }, desc: '획득 골드 +30%' },
+            exp: { id: 'exp', name: '지혜', icon: '🧠', type: 'sub', stats: { expBonus: 0.15 }, desc: '획득 경험치 +15%' },
+            drop: { id: 'drop', name: '행운', icon: '🎁', type: 'sub', stats: { itemDropMult: 0.20, gemDropMult: 0.20 }, desc: '장비 및 보석 드랍률 x1.2배' },
+            shop: { id: 'shop', name: '흥정', icon: '🏪', type: 'sub', stats: { shopDiscount: 0.20 }, desc: '대장간 가격 20% 할인' },
+            train: { id: 'train', name: '집중', icon: '🏋️', type: 'sub', stats: { trainDiscount: 0.20 }, desc: '훈련 비용 20% 감소' }
+        }
+    },
+    items: {
+        // ==========================================
+        // [1단계] 초반 장비 (10G ~ 100G) : 기본기 중심
+        // ==========================================
+        wood_sword: { id: 'wood_sword', name: '목검', type: 'weapon', price: 10, stats: { atk: 3 }, desc: '공격력 +3' },
+        leather_armor: { id: 'leather_armor', name: '가죽 갑옷', type: 'armor', price: 25, stats: { def: 6, evasion: 0.05 }, desc: '방어력 +6, 회피율 +5%' },
+        iron_sword: { id: 'iron_sword', name: '철검', type: 'weapon', price: 40, stats: { atk: 7, armorPen: 0.03 }, desc: '공격력 +7, 방어관통 +3%' },
+        poison_dagger: { id: 'poison_dagger', name: '독 단검', type: 'weapon', price: 60, stats: { atk: 4, poison: 2, evasion: 0.03 }, desc: '공격력 +4, <span style="color:var(--poison-color);">☠️ 독 +2</span>, 회피율 +3%' },
+        cursed_sword: { id: 'cursed_sword', name: '영혼 단검', type: 'weapon', price: 75, stats: { atk: 4, curse: 3 }, desc: '공격력 +4, <span style="color:var(--curse-color);">🔮 저주 +3</span>' },
+        plate_armor: { id: 'plate_armor', name: '판금 갑옷', type: 'armor', price: 80, stats: { def: 10, maxHp: 15, evasion: -0.05 }, desc: '방어력 +10, 최대 체력 +15, 회피율 -5%' },
+        vampire_tooth: { id: 'vampire_tooth', name: '뱀파이어의 이빨', type: 'weapon', price: 90, stats: { atk: 8, lifesteal: 0.07 }, desc: '공격력 +8, <span style="color:var(--hp-color);">🩸 피흡 +7%</span>' },
+        spiked_armor: { id: 'spiked_armor', name: '덤불 조끼', type: 'armor', price: 100, stats: { def: 14, thorns: 0.08 }, desc: '방어력 +14, <span style="color:var(--thorns-color);">🌵 가시 +8%</span>' },
+
+        // ==========================================
+        // [2단계] 중반 장비 (150G ~ 400G) : 빌드의 시작
+        // ==========================================
+        poison_guard: { id: 'poison_guard', name: '방독 코트', type: 'armor', price: 150, stats: { def: 25, poisonResist: 0.07, evasion: 0.05 }, desc: '방어력 +25, <span style="color:var(--resist-color);">🛡️ 독 내성 +7%</span>, 회피율 +5%' },
+        steel_greatsword: { id: 'steel_greatsword', name: '강철 대검', type: 'weapon', price: 180, stats: { atk: 13, armorPen: 0.08, critRate: 0.04 }, desc: '공격력 +13, 방어관통 +8%, 치명타 +4%' },
+        mithril_armor: { id: 'mithril_armor', name: '은빛 조끼', type: 'armor', price: 220, stats: { def: 35, maxHp: 30, evasion: 0.08 }, desc: '방어력 +35, 최대 체력 +30, 회피율 +8%' },
+        blood_armor: { id: 'blood_armor', name: '피의 갑옷', type: 'armor', price: 250, stats: { def: 30, maxHp: 25, lifesteal: 0.10 }, desc: '방어력 +30, 최대 체력 +25, <span style="color:var(--hp-color);">🩸 피흡 +10%</span>' },
+        assassin_blade: { id: 'assassin_blade', name: '암살자의 검', type: 'weapon', price: 280, stats: { atk: 14, poison: 8, critRate: 0.07 }, desc: '공격력 +14, <span style="color:var(--poison-color);">☠️ 독 +8</span>, 치명타 +7%' },
+        thornmail: { id: 'thornmail', name: '가시 갑옷', type: 'armor', price: 300, stats: { def: 35, thorns: 0.15 }, desc: '방어력 +35, <span style="color:var(--thorns-color);">🌵 가시 +15%</span>' },
+        blood_sword: { id: 'blood_sword', name: '선홍빛 칼날', type: 'weapon', price: 370, stats: { atk: 24, lifesteal: 0.15 }, desc: '공격력 +24, <span style="color:var(--hp-color);">🩸 피흡 +15%</span>' },
+        nature_armor: { id: 'nature_armor', name: '자연의 품', type: 'armor', price: 400, stats: { def: 40, maxHp: 35, poisonResist: 0.15 }, desc: '방어력 +40, 최대 체력 +35, <span style="color:var(--resist-color);">🛡️ 독 내성 +15%</span>' },
+        cursed_blade: { id: 'cursed_blade', name: '저주받은 검', type: 'weapon', price: 490, stats: { atk: 26, curse: 6 }, desc: '공격력 +26, <span style="color:var(--curse-color);">🔮 저주 +6</span>' },
+
+        // ==========================================
+        // [3단계] 중후반 장비 (600G ~ 1100G) : 본격적인 시너지
+        // ==========================================
+        excalibur: { id: 'excalibur', name: '엑스칼리버', type: 'weapon', price: 650, stats: { atk: 40, armorPen: 0.10, critRate: 0.10, lifesteal: 0.10 }, desc: '공격력 +40, 방어관통 +10%, 치명타 +10%, <span style="color:var(--hp-color);">🩸 피흡 +10%</span>' },
+        dragon_plate: { id: 'dragon_plate', name: '용비늘 갑옷', type: 'armor', price: 740, stats: { def: 55, maxHp: 50, evasion: -0.05 }, desc: '방어력 +55, 최대 체력 +50, 회피율 -5%' },
+        blood_thorn: { id: 'blood_thorn', name: '심연의 가시갑옷', type: 'armor', price: 850, stats: { def: 65, maxHp: 50, thorns: 0.15, lifesteal: 0.10 }, desc: '방어력 +65, 최대 체력 +50, <span style="color:var(--thorns-color);">🌵 가시 +15%</span>, <span style="color:var(--hp-color);">🩸 피흡 +10%</span>' },
+        titan_sword: { id: 'titan_sword', name: '타이탄의 대검', type: 'weapon', price: 1000, noDrop: true, stats: { atk: 60, maxHp: 50, armorPen: 0.15 }, desc: '공격력 +60, 최대 체력 +50, 방어관통 +15%' },
+        titan_armor: { id: 'titan_armor', name: '타이탄의 갑옷', type: 'armor', price: 1100, noDrop: true, stats: { def: 75, maxHp: 70, thorns: 0.15, poisonResist: 0.15 }, desc: '방어력 +75, 체력 +70, <span style="color:var(--thorns-color);">🌵 가시 +15%</span>, <span style="color:var(--resist-color);">🛡️ 독 내성 +15%</span>' },
+
+        // ==========================================
+        // [4단계] 후반 장비 (1400G ~ 2000G) : 직업 특화 장비
+        // ==========================================
+        demon_blade: { id: 'demon_blade', name: '죽은 마왕의 검', type: 'weapon', price: 1400, noDrop: true, stats: { atk: 80, armorPen: 0.15, lifesteal: 0.12, critRate: 0.08 }, desc: '공격력 +80, 방어관통 +15%, 치명타 +8%, <span style="color:var(--hp-color);">🩸 피흡 +12%</span>' },
+        devil_poison: { id: 'devil_poison', name: '악마의 낫', type: 'weapon', price: 1500, noDrop: true, stats: { atk: 60, poison: 15, evasion: 0.15, critRate: 0.10 }, desc: '공격력 +60, <span style="color:var(--poison-color);">☠️ 독 +15</span>, 회피율 +15%, 치명타 +10%' },
+        demon_armor: { id: 'demon_armor', name: '마력이 깃든 갑옷', type: 'armor', price: 1600, noDrop: true, stats: { def: 100, maxHp: 80, atk: 20, lifesteal: 0.1 }, desc: '방어력 +100, 최대 체력 +80, 공격력 +20, <span style="color:var(--hp-color);">🩸 피흡 +10%</span>' },
+        dragon_slayer: { id: 'dragon_slayer', name: '드래곤 슬레이어', type: 'weapon', price: 1900, noDrop: true, stats: { atk: 90, maxHp: 50, armorPen: 0.20, critRate: 0.20 }, desc: '공격력 +90, 최대 체력 +50, 방어관통 +20%, 치명타 +20%' },
+        aegis_shield: { id: 'aegis_shield', name: '이지스의 방패', type: 'armor', price: 2000, noDrop: true, stats: { def: 120, maxHp: 100, thorns: 0.20, poisonResist: 0.15 }, desc: '방어력 +120, 최대 체력 +100, <span style="color:var(--thorns-color);">🌵 가시 +20%</span>, <span style="color:var(--resist-color);">🛡️ 독 내성 +15%</span>' },
+        death_scythe: { id: 'death_scythe', name: '죽음의 노래', type: 'weapon', price: 2200, noDrop: true, stats: { atk: 100, curse: 12, armorPen: 0.08 }, desc: '공격력 +100, <span style="color:var(--curse-color);">🔮 저주 +12</span>, 방어관통 +8%' },
+
+        // ==========================================
+        // [5단계] 엔드급 장비 (2600G ~ 4000G) : 빌드 마스터리
+        // ==========================================
+        moonlight_dagger: { id: 'moonlight_dagger', name: '월광의 단검', type: 'weapon', price: 2600, noDrop: true, stats: { atk: 130, armorPen: 0.20, critRate: 0.20, evasion: 0.15 }, desc: '공격력 +130, 방어관통 +20%, 치명타 +20%, 회피율 +15%' },
+        shadow_cloak_ex: { id: 'shadow_cloak_ex', name: '그림자 군주의 망토', type: 'armor', price: 2800, noDrop: true, stats: { def: 150, maxHp: 140, evasion: 0.10, critRate: 0.15 }, desc: '방어력 +150, 최대 체력 +140, 회피율 +10%, 치명타 +15%' },
+        void_reaper: { id: 'void_reaper', name: '공허의 낫', type: 'weapon', price: 3100, noDrop: true, stats: { atk: 160, poison: 20, armorPen: 0.25, lifesteal: 0.20 }, desc: '공격력 +160, <span style="color:var(--poison-color);">☠️ 독 +20</span>, 방관 +25%, <span style="color:var(--hp-color);">🩸 피흡 +20%</span>' },
+        abyssal_armor: { id: 'abyssal_armor', name: '심연의 중갑', type: 'armor', price: 3400, noDrop: true, stats: { def: 180, maxHp: 160, thorns: 0.20, poisonResist: 0.25 }, desc: '방어력 +180, 최대 체력 +160, <span style="color:var(--thorns-color);">🌵 가시 +20%</span>, <span style="color:var(--resist-color);">🛡️ 독 내성 +25%</span>' },
+        solar_blade: { id: 'solar_blade', name: '태양의 성검', type: 'weapon', price: 4000, noDrop: true, stats: { atk: 220, def: 50, maxHp: 100, armorPen: 0.30 }, desc: '공격력 +220, 방어력 +50, 최대 체력 +100, 방어관통 +30%' },
+        paladin_armor: { id: 'paladin_armor', name: '성기사의 갑옷', type: 'armor', price: 5000, noDrop: true, stats: { def: 250, maxHp: 280, atk: 60, lifesteal: 0.20 }, desc: '방어력 +250, 최대 체력 +280, 공격력 +60, <span style="color:var(--hp-color);">🩸 피흡 +20%</span>' },
+
+        // ==========================================
+        // [장신구] 골드 장신구
+        // ==========================================
+        scholar_ring: { id: 'scholar_ring', name: '학자의 반지', type: 'accessory', price: 150, stats: { expBonus: 0.20 }, desc: '<span style="color:var(--exp-color);">🧠 경험치 획득 +20%</span>' },
+        guardian_ring: { id: 'guardian_ring', name: '수호자의 반지', type: 'accessory', price: 1200, noDrop: true, stats: { def: 50, maxHp: 100 }, desc: '방어력 +50, 최대 체력 +100' },
+        gladiator_ring: { id: 'gladiator_ring', name: '검투사의 반지', type: 'accessory', price: 1400, noDrop: true, stats: { atk: 40, armorPen: 0.20 }, desc: '공격력 +40, 방어관통 +20%' },
+        ring_of_doom: { id: 'ring_of_doom', name: '파멸의 반지', type: 'accessory', price: 1600, noDrop: true, stats: { mulCurse: 0.15, atk: 20 }, desc: '공격력 +20, <span style="color:var(--curse-color);">🔮 저주 부여량 +15%</span>' },
+        wind_walker_boots: { id: 'wind_walker_boots', name: '바람걸음 장화', type: 'accessory', price: 2200, noDrop: true, stats: { evasion: 0.15, critRate: 0.08 }, desc: '회피율 +15%, 치명타 +8%' },
+        venom_stone: { id: 'venom_stone', name: '맹독의 돌', type: 'accessory', price: 2400, noDrop: true, stats: { poison: 6, poisonResist: 0.15 }, desc: '<span style="color:var(--poison-color);">☠️ 독 +6</span>, <span style="color:var(--resist-color);">🛡️ 독 내성 +15%</span>' },
+
+        // ==========================================
+        // [장신구 및 신화급 무기/방어구] 보석(💎) 전용 아이템
+        // ==========================================
+        ring_of_strength: { id: 'ring_of_strength', name: '힘의 반지', type: 'accessory', price: 0, gemPrice: 1, stats: { mulAtk: 0.15 }, desc: '공격력 +15%' },
+        necklace_of_life: { id: 'necklace_of_life', name: '생명의 목걸이', type: 'accessory', price: 0, gemPrice: 1, stats: { mulHp: 0.2 }, desc: '최대 체력 +20%' },
+        ring_of_assassin: { id: 'ring_of_assassin', name: '암살자의 반지', type: 'accessory', price: 0, gemPrice: 2, stats: { critRate: 0.1, evasion: 0.1 }, desc: '치명타 +10%, 회피율 +10%' },
+        ring_of_toxic: { id: 'ring_of_toxic', name: '맹독 반지', type: 'accessory', price: 0, gemPrice: 2, stats: { poison: 2 }, desc: '<span style="color:var(--poison-color);">☠️ 독 +2</span>' },
+        vampire_necklace: { id: 'vampire_necklace', name: '흡혈의 목걸이', type: 'accessory', price: 0, gemPrice: 3, stats: { lifesteal: 0.15, mulAtk: 0.15 }, desc: '<span style="color:var(--hp-color);">🩸 피흡 +15%</span>, 공격력 +15%' },
+        ring_of_titan: { id: 'ring_of_titan', name: '타이탄의 반지', type: 'accessory', price: 0, gemPrice: 4, stats: { mulAtk: 0.30, mulHp: 0.30 }, desc: '공격력 +30%, 최대 체력 +30%' },
+        necklace_of_demon: { id: 'necklace_of_demon', name: '마왕의 목걸이', type: 'accessory', price: 0, gemPrice: 5, stats: { lifesteal: 0.20, critRate: 0.20 }, desc: '<span style="color:var(--hp-color);">🩸 피흡 +20%</span>, 치명타 +20%' },
+        ring_of_dragon: { id: 'ring_of_dragon', name: '드래곤의 반지', type: 'accessory', price: 0, gemPrice: 6, stats: { mulAtk: 0.50, armorPen: 0.30 }, desc: '공격력 +50%, 방어관통 +30%' },
+        ring_of_void: { id: 'ring_of_void', name: '공허의 반지', type: 'accessory', price: 0, gemPrice: 8, stats: { lifesteal: 0.25, armorPen: 0.35, atk: 40 }, desc: '공격력 +40, 방어관통 +35%, <span style="color:var(--hp-color);">🩸 피흡 +25%</span>' },
+        amulet_of_eternity: { id: 'amulet_of_eternity', name: '영원의 부적', type: 'accessory', price: 0, gemPrice: 8, stats: { maxHp: 600, def: 50, poisonResist: 0.60 }, desc: '최대 체력 +600, 방어력 +50, <span style="color:var(--resist-color);">🛡️ 독 내성 +60%</span>' },
+        eye_of_abyss: { id: 'eye_of_abyss', name: '심연의 눈', type: 'accessory', price: 0, gemPrice: 9, stats: { curse: 10, mulCurse: 0.25 }, desc: '<span style="color:var(--curse-color);">🔮 저주 +10, 저주 부여량 +25%</span>' },
+        
+        mjolnir: { id: 'mjolnir', name: '묠니르', type: 'weapon', price: 0, gemPrice: 10, stats: { atk: 280, armorPen: 0.50, critRate: 0.20 }, desc: '공격력 +280, 방어관통 +50%, 치명타 +20%' },
+        phantom_suit: { id: 'phantom_suit', name: '유령 슈트', type: 'armor', price: 0, gemPrice: 12, stats: { def: 150, evasion: 0.35, atk: 60 }, desc: '방어력 +150, 공격력 +60, 회피율 +35%' },
+        infinity_edge: { id: 'infinity_edge', name: '무한의 대검', type: 'weapon', price: 0, gemPrice: 15, stats: { atk: 400, critRate: 0.40, armorPen: 0.40 }, desc: '공격력 +400, 치명타 +40%, 방어관통 +40%' },
+        celestial_plate: { id: 'celestial_plate', name: '천상의 판금', type: 'armor', price: 0, gemPrice: 15, stats: { def: 300, maxHp: 800, thorns: 0.30, poisonResist: 0.50 }, desc: '방어력 +300, 최대 체력 +800, <span style="color:var(--thorns-color);">🌵 가시 +30%</span>, <span style="color:var(--resist-color);">🛡️ 독 내성 +50%</span>' },
+        crown_of_king: { id: 'crown_of_king', name: '패왕의 왕관', type: 'accessory', price: 0, gemPrice: 20, stats: { mulAtk: 0.80, mulHp: 0.80, mulDef: 0.80 }, desc: '공격력 +80%, 최대 체력 +80%, 방어력 +80%' },
+        
+        // ==========================================
+        // [전리품] 몬스터 드랍 아이템
+        // ==========================================
+        slime_gel: { id: 'slime_gel', name: '슬라임 점액', type: 'loot', price: 8, desc: '대장간에서 판매할 수 있습니다.' },
+        goblin_ear: { id: 'goblin_ear', name: '고블린의 귀', type: 'loot', price: 12, desc: '대장간에서 판매할 수 있습니다.' },
+        spider_leg: { id: 'spider_leg', name: '거미 다리', type: 'loot', price: 18, desc: '대장간에서 판매할 수 있습니다.' },
+        hog_meat: { id: 'hog_meat', name: '호그 고기', type: 'loot', price: 20, desc: '대장간에서 판매할 수 있습니다.' },
+        wolf_pelt: { id: 'wolf_pelt', name: '늑대 가죽', type: 'loot', price: 24, desc: '대장간에서 판매할 수 있습니다.' },
+        lizard_scale: { id: 'lizard_scale', name: '리자드 비늘', type: 'loot', price: 28, desc: '대장간에서 판매할 수 있습니다.' },
+        troll_blood: { id: 'troll_blood', name: '트롤의 피', type: 'loot', price: 35, desc: '대장간에서 판매할 수 있습니다.' },
+        rotten_flesh: { id: 'rotten_flesh', name: '썩은 살점', type: 'loot', price: 40, desc: '대장간에서 판매할 수 있습니다.' },
+        tiger_claw: { id: 'tiger_claw', name: '맹호의 발톱', type: 'loot', price: 50, desc: '대장간에서 판매할 수 있습니다.' },
+        boss_core: { id: 'boss_core', name: '마물의 코어', type: 'loot', price: 100, desc: '대장간에서 판매할 수 있습니다.' }
+    },
+    shopCatalog: [
+        // 1~2단계 초중반
+        'wood_sword', 'leather_armor', 'iron_sword', 'poison_dagger', 'plate_armor', 'cursed_sword', 'vampire_tooth', 'spiked_armor', 
+        'poison_guard', 'steel_greatsword', 'mithril_armor', 'blood_armor', 'assassin_blade', 'thornmail', 'blood_sword', 'nature_armor','cursed_blade',
+        // 3~4단계 중후반
+        'excalibur', 'dragon_plate', 'blood_thorn', 'titan_sword', 'titan_armor',
+        'demon_blade', 'devil_poison', 'demon_armor', 'dragon_slayer', 'aegis_shield','death_scythe',
+        // 5단계 엔드급
+        'moonlight_dagger', 'shadow_cloak_ex', 'void_reaper', 'abyssal_armor', 'solar_blade', 'paladin_armor',
+        // 골드 장신구
+        'scholar_ring', 'guardian_ring', 'gladiator_ring', 'wind_walker_boots', 'venom_stone','ring_of_doom',
+        // 보석(💎) 장신구 및 신화급 장비
+        'ring_of_strength', 'necklace_of_life', 'ring_of_assassin', 'ring_of_toxic', 'vampire_necklace',
+        'ring_of_titan', 'necklace_of_demon', 'ring_of_dragon', 'ring_of_void', 'amulet_of_eternity', 'crown_of_king',
+        'mjolnir', 'phantom_suit', 'infinity_edge', 'celestial_plate','eye_of_abyss'
+    ],
+    monsters: [
+        { name: '🔵 슬라임', hp: 25, atk: 4, def: 0, exp: 10, gold: 15, lootId: 'slime_gel' },
+        { name: '👺 고블린', hp: 40, atk: 5, def: 2, exp: 16, gold: 22, lootId: 'goblin_ear' },
+        { name: '☠️ 독거미', hp: 45, atk: 4, def: 1, poison: 2, poisonResist: 0.20, exp: 20, gold: 30, lootId: 'spider_leg', traits: ['독 내성: 20%'] },
+        { name: '🐗 호그', hp: 60, atk: 6, def: 1, exp: 24, gold: 38, lootId: 'hog_meat' },
+        { name: '🐺 늑대', hp: 75, atk: 8, def: 2, evasion: 0.05, exp: 28, gold: 45, lootId: 'wolf_pelt' },
+        { name: '🦎 리자드', hp: 90, atk: 9, def: 4, exp: 32, gold: 55, lootId: 'lizard_scale' },
+        { name: '🧌 트롤', hp: 130, atk: 12, def: 1, exp: 38, gold: 65, lootId: 'troll_blood' },
+        { name: '🧟 언데드', hp: 160, atk: 6, def: 5, exp: 45, gold: 75, lootId: 'rotten_flesh' }, 
+        { name: '🐯 호랑이', hp: 180, atk: 14, def: 3, critRate: 0.1, exp: 55, gold: 90, lootId: 'tiger_claw' }
+    ],
+    bosses: [
+        { name: '🔥 타락한 오크 족장', hp: 800, atk: 55, def: 35, exp: 250, gold: 800, isBoss: true, lootId: 'boss_core', traits: ['단단한 장갑'] },
+        { name: '☠️ 심연의 데스나이트', hp: 1000, atk: 45, def: 25, evasion: 0.1, exp: 650, gold: 800, isBoss: true, lootId: 'boss_core', traits: ['회피'] },
+        { name: '🐍 저주받은 메두사', hp: 750, atk: 25, def: 0, poison: 4, poisonResist: 0.18, exp: 1200, gold: 800, isBoss: true, lootId: 'boss_core', traits: ['맹독 부여', '독 내성'] },
+        { name: '🐉 고대의 파멸 흑룡', hp: 1300, atk: 30, def: 10, critRate: 0.2, exp: 1600, gold: 800, isBoss: true, lootId: 'boss_core', traits: ['치명'] }
+    ],
+    perks: [
+        // --- 일반 퍽 ---
+        { id: 'atk_up', name: '<span style="color:#e67e22;">⚔️ 공격력 증가</span>', desc: '<span style="color:#e67e22;">공격력 +11%</span>', type: 'common', apply: (p) => { let s = p.getBaseStats(); p.perkStats.atk += Math.max(1, Math.floor(s.atk * 0.11)); } },
+        { id: 'hp_up', name: '<span style="color:#e74c3c;">❤️ 체력 증가</span>', desc: '<span style="color:#e74c3c;">최대 체력 +7%</span>', type: 'common', apply: (p) => { let s = p.getBaseStats(); let inc = Math.max(1, Math.floor(s.maxHp * 0.07)); p.perkStats.maxHp += inc; p.hp += inc; } },
+        { id: 'crit_up', name: '<span style="color:#f1c40f;">⚡ 예리한 일격</span>', desc: '<span style="color:#f1c40f;">치명타 확률 +7%</span>', type: 'common', apply: (p) => p.perkStats.critRate += 0.07 },
+        { id: 'def_up', name: '<span style="color:#3498db;">🛡️ 강철 피부</span>', desc: '<span style="color:#3498db;">방어력 +7%</span>', type: 'common', apply: (p) => { let s = p.getBaseStats(); p.perkStats.def += Math.max(1, Math.floor(s.def * 0.07)); } },
+        { id: 'poison_strike', name: '<span style="color:var(--poison-color);">☠️ 부식된 칼날</span>', desc: '<span style="color:var(--poison-color);">독 부여 +4</span>', type: 'common', apply: (p) => p.perkStats.poison += 4 },
+        { id: 'ev_up', name: '<span style="color:#95a5a6;">💨 민첩한 움직임</span>', desc: '<span style="color:#95a5a6;">회피율 +7%</span>', type: 'common', apply: (p) => p.perkStats.evasion += 0.07 },
+        { id: 'pen_up', name: '<span style="color:#9b59b6;">🗡️ 집중 타격</span>', desc: '<span style="color:#9b59b6;">방어관통 +7%</span>', type: 'common', apply: (p) => p.perkStats.armorPen += 0.07 },
+        { id: 'ls_up', name: '<span style="color:#e74c3c;">🩸 갈증</span>', desc: '<span style="color:#e74c3c;">피흡 +7%</span>', type: 'common', apply: (p) => p.perkStats.lifesteal += 0.07 },
+
+        { id: 'atk_def_up', name: '<span style="color:#f39c12;">⚖️ 공방 일체</span>', desc: '<span style="color:#f39c12;">공격력 +5%, 방어력 +5%</span>', type: 'common', apply: (p) => { let s = p.getBaseStats(); p.perkStats.atk += Math.max(1, Math.floor(s.atk * 0.05)); p.perkStats.def += Math.max(1, Math.floor(s.def * 0.05)); } },
+        { id: 'assassin_sense', name: '<span style="color:#9b59b6;">👁️ 꿰뚫어보기</span>', desc: '<span style="color:#9b59b6;">치명타 확률 +4%, 방어관통 +4%</span>', type: 'common', apply: (p) => { p.perkStats.critRate += 0.04; p.perkStats.armorPen += 0.04; } },
+        { id: 'shadow_cloak', name: '<span style="color:#34495e;">🌑 그림자 보호막</span>', desc: '<span style="color:#34495e;">회피율 +4%, 방어력 +4%</span>', type: 'common', apply: (p) => { let s = p.getBaseStats(); p.perkStats.evasion += 0.04; p.perkStats.def += Math.max(1, Math.floor(s.def * 0.04)); } },
+        { id: 'toxic_blade', name: '<span style="color:var(--poison-color);">🖤 위독</span>', desc: '<span style="color:var(--poison-color);">공격력 +3%, 독 부여 +4</span>', type: 'common', apply: (p) => { let s = p.getBaseStats(); p.perkStats.atk += Math.max(1, Math.floor(s.atk * 0.03)); p.perkStats.poison += 4; } },
+        { id: 'thorns_up', name: '<span style="color:var(--thorns-color);">🌹 덤불 보호막</span>', desc: '<span style="color:var(--thorns-color);">가시 +6%</span>', type: 'common', apply: (p) => { p.perkStats.thorns += 0.06; } },
+        { id: 'poison_res_up', name: '<span style="color:var(--resist-color);">💖 해독 체질</span>', desc: '<span style="color:var(--resist-color);">독 내성 +6%</span>', type: 'common', apply: (p) => { p.perkStats.poisonResist += 0.06; } },
+
+        // --- 전직 퍽 (직업 배율은 근간 스탯이므로 기존 배율 로직 유지) ---
+        { id: 'job_warrior', name: '🛡️ 전사로 전직', desc: '최대 체력과 방어력의 배율이 x130%로 적용되지만, 회피율이 -15% 감소합니다.', type: 'job_change', jobId: 'warrior', condition: (p) => p.job.id === 'beginner', apply: (p) => { p.job = DB.classes.warrior; let old = p.getStats().maxHp; p.jobMultipliers.hp = 1.3; p.jobMultipliers.def = 1.3; p.jobAddStats.evasion = -0.15; p.hp += Math.max(0, p.getStats().maxHp - old); } },
+        { id: 'job_rogue', name: '⚡ 도적으로 전직', desc: '치명타와 회피율 한계치가 증가하며, 치명타 피해량이 2.5배가 됩니다. 방어력이 -15% 감소합니다.', type: 'job_change', jobId: 'rogue', condition: (p) => p.job.id === 'beginner', apply: (p) => { p.job = DB.classes.rogue; p.jobMultipliers.def = 0.85; } },
+        { id: 'job_mage', name: '🧙‍♂️ 마법사로 전직', desc: '공격력과 독 부여의 배율이 x130%로 적용되지만, 최대 체력이 -15% 감소합니다.', type: 'job_change', jobId: 'mage', condition: (p) => p.job.id === 'beginner', apply: (p) => { p.job = DB.classes.mage; p.jobMultipliers.atk = 1.3; p.jobMultipliers.poison = 1.3; p.jobMultipliers.hp = 0.85; p.hp = Math.min(p.hp, p.getStats().maxHp); } },
+        { id: 'job_berserker', name: '🩸 버서커로 전직', desc: '피흡이 +30% 추가되지만, 공격력이 -15% 감소합니다.', type: 'job_change', jobId: 'berserker', condition: (p) => p.job.id === 'beginner', apply: (p) => { p.job = DB.classes.berserker; p.jobAddStats.lifesteal = 0.3; p.jobMultipliers.atk = 0.85; } },
+        { id: 'job_reaper', name: '💀 사신으로 전직', desc: '저주와 가시의 배율이 x130%로 적용되지만, 치명타 확률이 -15% 감소합니다.', type: 'job_change', jobId: 'reaper', condition: (p) => p.job.id === 'beginner', apply: (p) => { p.job = DB.classes.reaper; p.jobMultipliers.curse = 1.3; p.jobMultipliers.thorns = 1.3; p.jobAddStats.critRate -= 0.15; } },
+        
+        // --- 전사 (Warrior) 특화 퍽 ---
+        { id: 'warrior_hp', name: '[전사] 불굴의 투지', desc: '최대 체력이 +9% 증가합니다.', type: 'special', jobId: 'warrior', condition: (p) => p.job.id === 'warrior', apply: (p) => { let s = p.getBaseStats(); let inc = Math.max(1, Math.floor(s.maxHp * 0.09)); p.perkStats.maxHp += inc; p.hp += inc; } },
+        { id: 'warrior_def', name: '[전사] 강철의 육신', desc: '방어력이 +9% 증가합니다.', type: 'special', jobId: 'warrior', condition: (p) => p.job.id === 'warrior', apply: (p) => { let s = p.getBaseStats(); p.perkStats.def += Math.max(1, Math.floor(s.def * 0.09)); } },
+        { id: 'warrior_regen', name: '[전사] 재생하는 피부', desc: '최대 체력과 방어력이 각각 +5%씩 증가합니다.', type: 'special', jobId: 'warrior', condition: (p) => p.job.id === 'warrior', apply: (p) => { let s = p.getBaseStats(); let inc = Math.max(1, Math.floor(s.maxHp * 0.05)); p.perkStats.maxHp += inc; p.hp += inc; p.perkStats.def += Math.max(1, Math.floor(s.def * 0.05)); } },
+        { id: 'warrior_iron_strike', name: '[전사] 철갑의 일격', desc: '방어력의 5%만큼 공격력이 증가합니다.', type: 'special', jobId: 'warrior', condition: (p) => p.job.id === 'warrior', apply: (p) => { p.perkStats.defToAtk = (p.perkStats.defToAtk || 0) + 0.05; } },
+        { id: 'warrior_thorns_master', name: '[전사] 튼튼한 맷집', desc: '가시가 +6%, 방어력이 +5% 증가합니다.', type: 'special', jobId: 'warrior', condition: (p) => p.job.id === 'warrior', apply: (p) => { let s = p.getBaseStats(); p.perkStats.thorns += 0.06; p.perkStats.def += Math.max(1, Math.floor(s.def * 0.05)); } },
+        { id: 'warrior_heavy_armor', name: '[전사] 중장갑 마스터', desc: '방어력이 +13% 증가하지만, 회피율이 -5% 감소합니다.', type: 'special', jobId: 'warrior', condition: (p) => p.job.id === 'warrior', apply: (p) => { let s = p.getBaseStats(); p.perkStats.def += Math.max(1, Math.floor(s.def * 0.13)); p.perkStats.evasion -= 0.05; } },
+        { id: 'warrior_vitality', name: '[전사] 대지의 축복', desc: '최대 체력이 +5% 증가하고, 피흡이 +4% 추가됩니다.', type: 'special', jobId: 'warrior', condition: (p) => p.job.id === 'warrior', apply: (p) => { let s = p.getBaseStats(); let inc = Math.max(1, Math.floor(s.maxHp * 0.05)); p.perkStats.maxHp += inc; p.hp += inc; p.perkStats.lifesteal += 0.04; } },
+        
+        // --- 도적 (Rogue) 특화 퍽 ---
+        { id: 'rogue_crit', name: '[도적] 급소 찌르기', desc: '치명타 확률이 +11% 증가합니다.', type: 'special', jobId: 'rogue', condition: (p) => p.job.id === 'rogue', apply: (p) => { p.perkStats.critRate += 0.11; } },
+        { id: 'rogue_ev', name: '[도적] 그림자 스텝', desc: '회피율이 +8% 증가합니다.', type: 'special', jobId: 'rogue', condition: (p) => p.job.id === 'rogue', apply: (p) => { p.perkStats.evasion += 0.08; } },
+        { id: 'rogue_assassinate', name: '[도적] 암살술', desc: '방어관통 +5%, 치명타 확률이 +6% 증가합니다.', type: 'special', jobId: 'rogue', condition: (p) => p.job.id === 'rogue', apply: (p) => { p.perkStats.armorPen += 0.05; p.perkStats.critRate += 0.06; } },
+        { id: 'rogue_phantom', name: '[도적] 환영의 춤', desc: '회피율이 +5%, 최대 체력이 +7% 증가합니다.', type: 'special', jobId: 'rogue', condition: (p) => p.job.id === 'rogue', apply: (p) => { let s = p.getBaseStats(); p.perkStats.evasion += 0.05; let inc = Math.max(1, Math.floor(s.maxHp * 0.07)); p.perkStats.maxHp += inc; p.hp += inc; } },
+        { id: 'rogue_armor_pen', name: '[도적] 급습', desc: '방어관통이 +8% 증가합니다.', type: 'special', jobId: 'rogue', condition: (p) => p.job.id === 'rogue', apply: (p) => { p.perkStats.armorPen += 0.08; } },
+        { id: 'rogue_swiftness', name: '[도적] 바람의 발걸음', desc: '회피율이 +6%, 공격력이 +7% 증가합니다.', type: 'special', jobId: 'rogue', condition: (p) => p.job.id === 'rogue', apply: (p) => { let s = p.getBaseStats(); p.perkStats.evasion += 0.06; p.perkStats.atk += Math.max(1, Math.floor(s.atk * 0.07)); } },
+        
+        // --- 마법사 (Mage) 특화 퍽 ---
+        { id: 'mage_atk', name: '[마법사] 마력 증폭', desc: '공격력이 +14% 증가합니다.', type: 'special', jobId: 'mage', condition: (p) => p.job.id === 'mage', apply: (p) => { let s = p.getBaseStats(); p.perkStats.atk += Math.max(1, Math.floor(s.atk * 0.14)); } },
+        { id: 'mage_poison', name: '[마법사] 부식성 맹독', desc: '독 부여가 +13% 증가합니다.', type: 'special', jobId: 'mage', condition: (p) => p.job.id === 'mage', apply: (p) => { let s = p.getBaseStats(); p.perkStats.poison += Math.max(1, Math.floor(s.poison * 0.13)); } },
+        { id: 'mage_venom_cloud', name: '[마법사] 맹독 구름', desc: '독 부여가 +6 증가합니다.', type: 'special', jobId: 'mage', condition: (p) => p.job.id === 'mage', apply: (p) => { p.perkStats.poison += 6; } },
+        { id: 'mage_magic_missile', name: '[마법사] 마력 집중', desc: '공격력이 +10% 증가하고, 방어관통이 +3% 증가합니다.', type: 'special', jobId: 'mage', condition: (p) => p.job.id === 'mage', apply: (p) => { let s = p.getBaseStats(); p.perkStats.atk += Math.max(1, Math.floor(s.atk * 0.10)); p.perkStats.armorPen += 0.03; } },
+        { id: 'mage_pure_magic', name: '[마법사] 초월 마력', desc: '공격력이 +18% 증가하지만, 방어력이 -7% 감소합니다.', type: 'special', jobId: 'mage', condition: (p) => p.job.id === 'mage', apply: (p) => { let s = p.getBaseStats(); p.perkStats.atk += Math.max(1, Math.floor(s.atk * 0.18)); p.perkStats.def -= Math.max(1, Math.floor(s.def * 0.07)); } },
+        { id: 'mage_barrier', name: '[마법사] 마나 쉴드', desc: '최대 체력이 +7%, 독 내성이 +5% 증가합니다.', type: 'special', jobId: 'mage', condition: (p) => p.job.id === 'mage', apply: (p) => { let s = p.getBaseStats(); let inc = Math.max(1, Math.floor(s.maxHp * 0.07)); p.perkStats.maxHp += inc; p.hp += inc; p.perkStats.poisonResist += 0.05; } },
+
+        // --- 버서커 (Berserker) 특화 퍽 ---
+        { id: 'berserker_blood', name: '[버서커] 피의 갈증', desc: '피흡이 +11% 추가됩니다.', type: 'special', jobId: 'berserker', condition: (p) => p.job.id === 'berserker', apply: (p) => { p.perkStats.lifesteal += 0.11; } },
+        { id: 'berserker_execute', name: '[버서커] 처형', desc: '공격력이 +10%, 치명타 확률이 +6% 증가합니다.', type: 'special', jobId: 'berserker', condition: (p) => p.job.id === 'berserker', apply: (p) => { let s = p.getBaseStats(); p.perkStats.atk += Math.max(1, Math.floor(s.atk * 0.10)); p.perkStats.critRate += 0.06; } },
+        { id: 'berserker_undying', name: '[버서커] 광란', desc: '피흡이 +15% 추가되지만, 최대 체력이 -6% 감소합니다.', type: 'special', jobId: 'berserker', condition: (p) => p.job.id === 'berserker', apply: (p) => { let s = p.getBaseStats(); p.perkStats.lifesteal += 0.15; let dec = Math.max(1, Math.floor(s.maxHp * 0.06)); p.perkStats.maxHp -= dec; p.hp = Math.min(p.hp, p.getStats().maxHp); } },
+        { id: 'berserker_bloodthirst', name: '[버서커] 피의 축제', desc: '피흡이 +10% 추가되며, 공격력이 +5% 증가합니다.', type: 'special', jobId: 'berserker', condition: (p) => p.job.id === 'berserker', apply: (p) => { let s = p.getBaseStats(); p.perkStats.lifesteal += 0.10; p.perkStats.atk += Math.max(1, Math.floor(s.atk * 0.05)); } },
+        { id: 'berserker_rage', name: '[버서커] 분노 폭발', desc: '공격력이 +18% 증가하지만, 방어력이 -7% 감소합니다.', type: 'special', jobId: 'berserker', condition: (p) => p.job.id === 'berserker', apply: (p) => { let s = p.getBaseStats(); p.perkStats.atk += Math.max(1, Math.floor(s.atk * 0.18)); p.perkStats.def -= Math.max(1, Math.floor(s.def * 0.07)); } },
+
+        // --- 사신 (Reaper) 특화 퍽 ---
+        { id: 'reaper_thorns', name: '[사신] 망자의 그늘', desc: '방어력이 +4%, 가시가 +6% 증가합니다.', type: 'special', jobId: 'reaper', condition: (p) => p.job.id === 'reaper', apply: (p) => { let s = p.getBaseStats(); p.perkStats.def += Math.max(1, Math.floor(s.def * 0.04)); p.perkStats.thorns += 0.06; } },
+        { id: 'reaper_thorns_2', name: '[사신] 어둠 전이', desc: '가시가 +9% 증가합니다.', type: 'special', jobId: 'reaper', condition: (p) => p.job.id === 'reaper', apply: (p) => { p.perkStats.thorns += 0.09; } },
+        { id: 'reaper_curse_amp', name: '[사신] 그림자 밟기', desc: '저주 부여가 +8% 증가합니다.', type: 'special', jobId: 'reaper', condition: (p) => p.job.id === 'reaper', apply: (p) => { let s = p.getBaseStats(); p.perkStats.curse += Math.max(1, Math.floor(s.curse * 0.08)); } },
+        { id: 'reaper_curse_plus', name: '[사신] 못박기', desc: '저주 부여가 +5 증가합니다.', type: 'special', jobId: 'reaper', condition: (p) => p.job.id === 'reaper', apply: (p) => { p.perkStats.curse += 5; } },
+        { id: 'reaper_abyss_shield', name: '[사신] 심연의 해골', desc: '방어력이 +4%, 독 내성이 +7% 증가합니다.', type: 'special', jobId: 'reaper', condition: (p) => p.job.id === 'reaper', apply: (p) => { let s = p.getBaseStats(); p.perkStats.def += Math.max(1, Math.floor(s.def * 0.04)); p.perkStats.poisonResist += 0.07; } },
+        { id: 'reaper_curse_mastery', name: '[사신] 파멸 의식', desc: '저주 부여가 +18% 증가하지만, 최대 체력이 -7% 감소합니다.', type: 'special', jobId: 'reaper', condition: (p) => p.job.id === 'reaper', apply: (p) => { let s = p.getBaseStats(); p.perkStats.curse += Math.max(1, Math.floor(s.curse * 0.18)); let dec = Math.max(1, Math.floor(s.maxHp * 0.07)); p.perkStats.maxHp -= dec; p.hp = Math.min(p.hp, p.getStats().maxHp); } },
+        { id: 'reaper_dark_strike', name: '[사신] 칠흑 베기', desc: '공격력이 +7%, 저주 부여가 +2 증가합니다.', type: 'special', jobId: 'reaper', condition: (p) => p.job.id === 'reaper', apply: (p) => { let s = p.getBaseStats(); p.perkStats.atk += Math.max(1, Math.floor(s.atk * 0.07)); p.perkStats.curse += 2; } }
+    ],
+    encounters: [
+        {
+            title: '🩸 핏빛 제단',
+            desc: '지하 깊은 곳에서 기괴한 붉은빛을 뿜어내는 제단을 발견했습니다.<br>제단 위에는 고대어로 적혀 있습니다. "생명의 힘을 바쳐라."',
+            choices: [
+                {
+                    text: '🗡️ 피를 바친다 (최대 체력 -10% 감소, 랜덤 스탯 상승)',
+                    action: () => {
+                        let s = Player.getBaseStats();
+                        let hpLoss = Math.max(1, Math.floor(s.maxHp * 0.1));
+                        Player.encStats.maxHp -= hpLoss;
+                        
+                        // 최대 체력이 깎였으므로 현재 체력도 최댓값을 넘지 않게 조정 (최소 1 보장)
+                        Player.hp = Math.max(1, Math.min(Player.hp, Player.getStats().maxHp));
+                        
+                        let r = Math.random();
+                        let statMsg = "";
+                        if(r < 0.33) { Player.encStats.critRate += 0.1; statMsg = "<span style='color:var(--gold-color);'>치명타 확률이 10% 상승</span>"; }
+                        else if(r < 0.66) { Player.encStats.evasion += 0.1; statMsg = "<span style='color:var(--gold-color);'>회피율이 10% 상승</span>"; }
+                        else { Player.encStats.armorPen += 0.1; statMsg = "<span style='color:var(--gold-color);'>방어관통이 10% 상승</span>"; }
+                        
+                        return `당신은 검으로 손바닥을 그어 제단에 피를 뿌렸습니다.<br>최대 체력이 <span style="color:var(--hp-color);">-${hpLoss} 만큼 감소</span>했지만, ${statMsg}했습니다!`;
+                    }
+                },
+                {
+                    text: '🏃 무시하고 지나간다',
+                    action: () => { return `불길한 예감이 들어 서둘러 발걸음을 옮겼습니다. 무사히 빠져나왔습니다.`; }
+                }
+            ]
+        },
+        {
+            title: '🧚‍♀️ 요정의 샘물',
+            desc: '푸른빛이 도는 맑은 샘물을 발견했습니다.<br>신비로운 마력의 기운이 느껴집니다.',
+            choices: [
+                {
+                    text: '💧 샘물을 마신다 (체력 전부 회복)',
+                    action: () => {
+                        Player.hp = Player.getStats().maxHp;
+                        return `<span style="color:#2ecc71;">샘물을 마시자 온몸의 상처가 씻은 듯이 나았습니다!</span>`;
+                    }
+                },
+                {
+                    text: '🗡️ 샘물로 무기를 씻는다 (공격력 상승)',
+                    action: () => {
+                        let s = Player.getBaseStats();
+                        let inc = Math.max(1, Math.floor(s.atk * 0.07));
+                        Player.encStats.atk += inc;
+                        return `무기를 적셔내자 날이 새 것처럼 변했습니다!<br><span style="color:#e67e22;">(공격력 +${inc} 영구 증가)</span>`;
+                    }
+                }
+            ]
+        },
+        {
+            title: '💊 알약 상인',
+            desc: '정체불명의 알약을 파는 상인을 만났습니다.<br>"이 약을 한 번 먹어 보겠나? 운이 좋다면... 엄청난 힘을 얻거나... 아니면 조금 아플 수 있다네!"',
+            choices: [
+                {
+                    text: '💊 알약을 먹는다',
+                    action: () => {
+                        if (Math.random() < 0.5) {
+                            let s = Player.getBaseStats();
+                            let inc = Math.max(1, Math.floor(s.maxHp * 0.08));
+                            Player.encStats.maxHp += inc;
+                            Player.hp += inc;
+                            return `🔥 알약을 먹자 생명력이 넘쳐흐릅니다!<br><span style="color:#2ecc71;">(최대 체력 +${inc} 증가!)</span>`;
+                        } else {
+                            // 현재 체력의 40%가 날아감 (단, 이벤트로 죽지 않도록 최소 체력 1 유지)
+                            let dmg = Math.max(1, Math.floor(Player.hp * 0.40));
+                            Player.hp = Math.max(1, Player.hp - dmg);
+                            return `🤢 알약을 삼키자 온몸을 찌르는 듯한 고통이 느껴집니다!<br><span style="color:var(--hp-color);">(${dmg}의 체력 피해를 입었습니다...)</span>`;
+                        }
+                    }
+                },
+                {
+                    text: '🙅 먹지 않는다',
+                    action: () => { return `수상한 약을 먹었다가 무슨 일이 생길 지 모릅니다. 정중히 거절하고 길을 떠났습니다.`; }
+                }
+            ]
+        },
+        {
+            title: '🎒 부서진 마차',
+            desc: '몬스터의 습격을 받은 듯한 마차 한 대가 부서진 채로 방치되어 있습니다.<br>안쪽에 값비싼 물건이 남아있을지도 모릅니다.',
+            choices: [
+                {
+                    text: '🔍 마차를 수색해본다 (함정일 가능성도 있습니다.)',
+                    action: () => {
+                        if (Math.random() < 0.7) {
+                            let gainGold = Math.max(1, Math.floor(Player.gold * 0.30));
+                            Player.gold += gainGold;
+                            return `마차 내부를 수색하다가 운 좋게 돈주머니를 발견했습니다!<br><span style="color:var(--gold-color);">(${gainGold}G 획득)</span>`;
+                        } else {
+                            let loseGold = Math.max(1, Math.floor(Player.gold * 0.40));
+                            Player.gold = Math.max(0, Player.gold - loseGold);
+                            return `앗! 마차 주위에 매복하던 강도단과 마주쳤습니다!<br><span style="color:var(--hp-color);">(${loseGold}G를 빼앗겼습니다...)</span>`;
+                        }
+                    }
+                },
+                {
+                    text: '🚶 뒤지지 않는다',
+                    action: () => { return `굳이 위험을 감수할 필요는 없습니다. 조용히 현장을 떠났습니다.`; }
+                }
+            ]
+        },
+        {
+            title: '🧙‍♂️✡️ 연금술사의 집',
+            desc: '외딴 곳에 위치한 어느 연금술사의 집에 도착하였습니다.<br>"500골드만 지불한다면, 내 궁극의 연금술을 자네에게 걸어주지."',
+            choices: [
+                {
+                    text: '💰 500G를 지불한다',
+                    action: () => {
+                        if (Player.gold < 500) {
+                            return `골드가 부족하여 연금술사가 당신을 매몰차게 내쫓았습니다...`;
+                        }
+                        Player.gold -= 500;
+                        let s = Player.getBaseStats();
+                        let incAtk = Math.max(1, Math.floor(s.atk * 0.9));
+                        let incDef = Math.max(1, Math.floor(s.def * 0.8));
+                        let incHp = Math.max(1, Math.floor(s.maxHp * 0.8));
+                        
+                        Player.encStats.atk += incAtk;
+                        Player.encStats.def += incDef;
+                        Player.encStats.maxHp += incHp;
+                        Player.hp += incHp;
+                        
+                        return `연금술이 성공하였습니다!<br><span style="color:var(--gold-color);">(-500G. 공격력 +${incAtk}, 방어력 +${incDef}, 최대 체력 +${incHp} 증가!)</span>`;
+                    }
+                },
+                {
+                    text: '⚔️ 지불하지 않는다',
+                    action: () => { return `사기꾼일 수도 있습니다. 단호하게 거절하였습니다.`; }
+                }
+            ]
+        }
+    ]
+};
+
+/** * [유저 객체 초기화 및 툴팁/연산 분리 로직] */
+let Player;
+function resetPlayerInstance() {
+    Player = {
+        name: '', job: DB.classes.beginner, level: 1, exp: 0, maxExp: 50, gold: 50, gem: 0, trainCount: 0, 
+        startingBonusName: '', expMultiplier: 1.0,
+        lives: 3, maxLives: 3, 
+        
+        jobAddStats: { maxHp: 0, atk: 0, def: 0, critRate: 0, evasion: 0, poison: 0, armorPen: 0, lifesteal: 0, poisonResist: 0, thorns: 0, curse: 0 },
+        jobMultipliers: { hp: 1.0, atk: 1.0, def: 1.0, critRate: 1.0, evasion: 1.0, poison: 1.0, lifesteal: 1.0, poisonResist: 1.0, thorns: 1.0, armorPen: 1.0, curse: 1.0 },
+        
+        trainMultipliers: { hp: 1.0, atk: 1.0, def: 1.0, critRate: 1.0, evasion: 1.0, poison: 1.0, lifesteal: 1.0, poisonResist: 1.0, thorns: 1.0, armorPen: 1.0, curse: 1.0 },
+        trainStats: { maxHp: 0, atk: 0, def: 0, critRate: 0, evasion: 0, poison: 0, armorPen: 0, lifesteal: 0, poisonResist: 0, thorns: 0, curse: 0 },
+
+        // [신규] 이벤트(인카운터) 전용 스탯 및 배율 변수 세팅
+        encMultipliers: { hp: 1.0, atk: 1.0, def: 1.0, critRate: 1.0, evasion: 1.0, poison: 1.0, lifesteal: 1.0, poisonResist: 1.0, thorns: 1.0, armorPen: 1.0, curse: 1.0 },
+        encStats: { maxHp: 0, atk: 0, def: 0, critRate: 0, evasion: 0, poison: 0, armorPen: 0, lifesteal: 0, poisonResist: 0, thorns: 0, curse: 0 },
+        
+        perkStats: { maxHp: 0, atk: 0, def: 0, critRate: 0, evasion: 0, poison: 0, armorPen: 0, lifesteal: 0, poisonResist: 0, thorns: 0, defToAtk: 0, curse: 0 },
+        perkMultipliers: { hp: 1.0, atk: 1.0, def: 1.0, critRate: 1.0, evasion: 1.0, poison: 1.0, lifesteal: 1.0, poisonResist: 1.0, thorns: 1.0, armorPen: 1.0, curse: 1.0 },
+
+        bonusStats: { maxHp: 0, atk: 0, def: 0, critRate: 0, evasion: 0, poison: 0, armorPen: 0, lifesteal: 0, expBonus: 0, poisonResist: 0, thorns: 0, atkToPoison: 0, curse: 0, curseReflect: 0 },
+        bonusMultipliers: { hp: 1.0, atk: 1.0, def: 1.0, critRate: 1.0, evasion: 1.0, poison: 1.0, lifesteal: 1.0, poisonResist: 1.0, thorns: 1.0, armorPen: 1.0, curse: 1.0 },
+		
+		relics: [], // 유물 배열 초기화 누락 수정
+        
+        // 체력 오버플로우/언더플로우 방지 중앙 제어 메서드
+        capHp(currentStats = null) {
+            const max = currentStats ? currentStats.maxHp : this.getStats().maxHp;
+            this.hp = Math.max(1, Math.min(this.hp, max));
+        },
+		
+        hasSavedRunes: false,
+        equippedRunes: { main: null, sub1: null, sub2: null },
+        draftRunes: { main: null, sub1: null, sub2: null },
+
+        hp: DB.classes.beginner.hp, inventory: [ {...DB.items.wood_sword, count: 1} ], 
+        equipped: { weapon: null, armor: null, accessory1: null, accessory2: null },
+        
+        getExtraStat(statName) {
+            let total = 0;
+            ['main', 'sub1', 'sub2'].forEach(slot => {
+                let rId = this.equippedRunes[slot];
+                if (rId) {
+                    let r = DB.runes.main[rId] || DB.runes.sub[rId];
+                    if (r && r.stats[statName]) total += r.stats[statName];
+                }
+            });
+            return total;
+        },
+
+        getTrainCost() {
+            let scale = Math.pow(1.77, this.trainCount);
+            let cost = Math.floor(7 * scale); 
+            let discount = this.getExtraStat('trainDiscount') || 0;
+            return Math.max(1, Math.floor(cost * (1 - discount)));
+        },
+        
+        getBaseStats() {
+            return {
+                maxHp: (this.job.hp || 0) + this.jobAddStats.maxHp + this.trainStats.maxHp + this.encStats.maxHp,
+                atk: (this.job.atk || 0) + this.jobAddStats.atk + this.trainStats.atk + this.encStats.atk,
+                def: (this.job.def || 0) + this.jobAddStats.def + this.trainStats.def + this.encStats.def,
+                poison: (this.job.poison || 0) + this.jobAddStats.poison + this.trainStats.poison + this.encStats.poison,
+                curse: (this.job.curse || 0) + this.jobAddStats.curse + this.trainStats.curse + this.encStats.curse
+            };
+        },
+
+        getStats() {
+            // 1. 누적용 통합 객체 초기화 (expBonus:[] 누락 버그 해결)
+            const accum = {
+                add: { maxHp:0, atk:0, def:0, critRate:0, evasion:0, poison:0, armorPen:0, lifesteal:0, expBonus:0, poisonResist:0, thorns:0, curse:0 },
+                mul: { hp:0, atk:0, def:0, poison:0, curse:0 },
+                logs: { maxHp:[], atk:[], def:[], critRate:[], evasion:[], poison:[], armorPen:[], lifesteal:[], expBonus:[], poisonResist:[], thorns:[], curse:[] }
+            };
+
+            const fS = (v, isPct) => {
+                let num = Number(v);
+                if (num === 0) return isPct ? '0%' : '0';
+                return isPct ? (num > 0 ? `+${num}%` : `${num}%`) : (num > 0 ? `+${num}` : `${num}`); 
+            };
+
+            // 2. 공통 스탯 적용 헬퍼 함수
+            const applyStats = (source, name, typeName, isSpecial = false) => {
+                if (!source || !source.stats) return;
+                const s = source.stats;
+                const prefix = isSpecial ? `<span style="color:var(--gold-color);">${typeName}</span>` : typeName;
+
+                // 합연산 스탯 누적 (방어 코드 추가로 안전성 확보)
+                for (let key in accum.add) {
+                    if (s[key]) {
+                        accum.add[key] += s[key];
+                        let isPct = ['critRate', 'evasion', 'armorPen', 'lifesteal', 'poisonResist', 'thorns'].includes(key);
+                        let displayVal = isPct ? Math.round(s[key] * 100) : s[key];
+                        if (accum.logs[key]) {
+                            accum.logs[key].push(`${prefix}(${name}): ${fS(displayVal, isPct)}`);
+                        }
+                    }
+                }
+                
+                // 곱연산 스탯 누적
+                for (let key in accum.mul) {
+                    let mulKey = 'mul' + key.charAt(0).toUpperCase() + key.slice(1);
+                    if (s[mulKey]) {
+                        accum.mul[key] += s[mulKey];
+                        let logKey = key === 'hp' ? 'maxHp' : key;
+                        if (accum.logs[logKey]) {
+                            accum.logs[logKey].push(`<span style="color:var(--gold-color);">${prefix}(${name}) 배율: ${fS(Math.round(s[mulKey] * 100), true)}</span>`);
+                        }
+                    }
+                }
+            };
+
+            // 3. 소스별 스탯 합산 실행
+            const typeLabels = { weapon: '🗡️ 무기', armor: '👕 갑옷', accessory1: '💍 장신구', accessory2: '💍 장신구' };
+            for (let key in this.equipped) {
+                if (this.equipped[key]) applyStats(this.equipped[key], this.equipped[key].name, typeLabels[key]);
+            }
+            ['main', 'sub1', 'sub2'].forEach(slot => {
+                let rId = this.equippedRunes[slot];
+                let r = DB.runes.main[rId] || DB.runes.sub[rId];
+                if (r) applyStats(r, r.name, '룬 효과', true);
+            });
+            if (this.relics) {
+                this.relics.forEach(rId => {
+                    let r = DB.relics[rId];
+                    if (r) applyStats(r, r.name, '유물', true);
+                });
+            }
+
+            // 4. 툴팁 생성 헬퍼
+            const makeLine = (title, jobVal, trainVal, encVal, perkVal, bonusVal, itemAddVal, jobMul, trainMul, encMul, perkMul, bonusMul, logsArr, isPct) => {
+                let parts = [];
+                if (jobVal !== 0 || ['최대 체력', '공격력', '방어력', '치명타', '회피율'].includes(title)) parts.push(`직업(${this.job.name}): ${fS(jobVal, isPct)}`);
+                if (trainVal !== 0) parts.push(`훈련(고정): ${fS(trainVal, isPct)}`);
+                if (encVal !== 0) parts.push(`<span style="color:#9b59b6;">이벤트(고정): ${fS(encVal, isPct)}</span>`);
+                if (perkVal !== 0) parts.push(`퍽: ${fS(perkVal, isPct)}`);
+                if (bonusVal !== 0) parts.push(`특전 효과: ${fS(bonusVal, isPct)}`);
+
+                if (logsArr) logsArr.forEach(i => parts.push(i));
+
+                if (title === '회피율' && (jobMul === 0 || perkMul === 0 || bonusMul === 0 || encMul === 0)) {
+                    parts.push(`<span style="color:var(--hp-color);">0%로 고정됨</span>`);
+                } else {
+                    const fMul = (m) => fS(Math.round((m - 1) * 100), true);
+                    if (jobMul !== 1.0) parts.push(`직업 효과: x${Math.round(jobMul * 100)}%`);
+                    if (trainMul !== 1.0) parts.push(`<span style="color:var(--exp-color);">훈련 증폭: ${fMul(trainMul)}</span>`);
+                    if (encMul !== 1.0) parts.push(`<span style="color:#9b59b6;">이벤트 효과: ${fMul(encMul)}</span>`);
+                    if (perkMul !== 1.0) parts.push(`퍽 효과: ${fMul(perkMul)}`);
+                    if (bonusMul !== 1.0) parts.push(`특전 효과: ${fMul(bonusMul)}`);
+                }
+                return `<div style="color:var(--gold-color); font-weight:bold; border-bottom:1px dashed #555; margin-bottom:5px; padding-bottom:3px;">[${title}]</div>
+                        <div style="color:#eee; line-height:1.4;">${parts.length > 0 ? parts.join('<br>') : "증가 없음"}</div>`;
+            };
+
+            // 5. 최종 계산 엔진
+            const calcStat = (base, tr, enc, pk, bn, iAdd, jM, tM, eM, pM, bM, iM, isEv = false) => {
+                if (isEv && (jM === 0 || pM === 0 || bM === 0 || tM === 0 || eM === 0)) return 0;
+                return (base + tr + enc + pk + bn + iAdd) * jM * tM * eM * pM * bM * (1 + iM);
+            };
+
+            let activeBase = { hp: this.job.hp||0, atk: this.job.atk||0, def: this.job.def||0, crit: this.job.critRate||0, ev: this.job.evasion||0, poi: this.job.poison||0, cur: this.job.curse||0, ls: this.job.lifesteal||0, pRes: this.job.poisonResist||0, th: this.job.thorns||0 };
+            
+            let finalDef = Math.max(0, Math.floor(calcStat(activeBase.def, this.trainStats.def, this.encStats.def, this.perkStats.def + this.jobAddStats.def, this.bonusStats.def, accum.add.def, this.jobMultipliers.def, this.trainMultipliers.def, this.encMultipliers.def, this.perkMultipliers.def, this.bonusMultipliers.def, accum.mul.def)));
+            let convertedAtk = Math.floor(finalDef * (this.perkStats.defToAtk || 0));
+            if (convertedAtk > 0) accum.logs.atk.push(`<span style="color:#3498db;">방어력 비례 상승: +${convertedAtk}</span>`);
+            
+            let finalAtk = Math.max(0, Math.floor(calcStat(activeBase.atk, this.trainStats.atk, this.encStats.atk, this.perkStats.atk + this.jobAddStats.atk + convertedAtk, this.bonusStats.atk, accum.add.atk, this.jobMultipliers.atk, this.trainMultipliers.atk, this.encMultipliers.atk, this.perkMultipliers.atk, this.bonusMultipliers.atk, accum.mul.atk)));
+            let convertedPoison = Math.floor(finalAtk * (this.bonusStats.atkToPoison || 0));
+            if (convertedPoison > 0) accum.logs.poison.push(`<span style="color:var(--poison-color);">공격력 비례 상승: +${convertedPoison}</span>`);
+
+            let caps = { crit: this.job.id === 'rogue' ? 0.90 : 0.60, ev: this.job.id === 'rogue' ? 0.70 : 0.50 };
+
+            return {
+                maxHp: Math.max(1, Math.floor(calcStat(activeBase.hp, this.trainStats.maxHp, this.encStats.maxHp, this.perkStats.maxHp + this.jobAddStats.maxHp, this.bonusStats.maxHp, accum.add.maxHp, this.jobMultipliers.hp, this.trainMultipliers.hp, this.encMultipliers.hp, this.perkMultipliers.hp, this.bonusMultipliers.hp, accum.mul.hp))),
+                atk: finalAtk,
+                def: finalDef,
+                critRate: Math.min(caps.crit, Math.max(0, calcStat(activeBase.crit, this.trainStats.critRate, this.encStats.critRate, this.perkStats.critRate + this.jobAddStats.critRate, this.bonusStats.critRate, accum.add.critRate, this.jobMultipliers.critRate, this.trainMultipliers.critRate, this.encMultipliers.critRate, this.perkMultipliers.critRate, this.bonusMultipliers.critRate, 0))),
+                evasion: Math.min(caps.ev, Math.max(0, calcStat(activeBase.ev, this.trainStats.evasion, this.encStats.evasion, this.perkStats.evasion + this.jobAddStats.evasion, this.bonusStats.evasion, accum.add.evasion, this.jobMultipliers.evasion, this.trainMultipliers.evasion, this.encMultipliers.evasion, this.perkMultipliers.evasion, this.bonusMultipliers.evasion, 0, true))),
+                poison: Math.floor(calcStat(activeBase.poi, this.trainStats.poison, this.encStats.poison, this.perkStats.poison + this.jobAddStats.poison, this.bonusStats.poison + convertedPoison, accum.add.poison, this.jobMultipliers.poison, this.trainMultipliers.poison, this.encMultipliers.poison, this.perkMultipliers.poison, this.bonusMultipliers.poison, accum.mul.poison)),
+                curse: Math.floor(calcStat(activeBase.cur, this.trainStats.curse, this.encStats.curse, this.perkStats.curse + this.jobAddStats.curse, this.bonusStats.curse, accum.add.curse, this.jobMultipliers.curse, this.trainMultipliers.curse, this.encMultipliers.curse, this.perkMultipliers.curse, this.bonusMultipliers.curse, accum.mul.curse)),
+                armorPen: Math.min(1.0, Math.max(0, calcStat((this.job.armorPen||0), this.trainStats.armorPen, this.encStats.armorPen, this.perkStats.armorPen + this.jobAddStats.armorPen, this.bonusStats.armorPen, accum.add.armorPen, this.jobMultipliers.armorPen, this.trainMultipliers.armorPen, this.encMultipliers.armorPen, this.perkMultipliers.armorPen, this.bonusMultipliers.armorPen, 0))),
+                lifesteal: Math.min(1.0, Math.max(0, calcStat(activeBase.ls, this.trainStats.lifesteal, this.encStats.lifesteal, this.perkStats.lifesteal + this.jobAddStats.lifesteal, this.bonusStats.lifesteal, accum.add.lifesteal, this.jobMultipliers.lifesteal, this.trainMultipliers.lifesteal, this.encMultipliers.lifesteal, this.perkMultipliers.lifesteal, this.bonusMultipliers.lifesteal, 0))),
+                poisonResist: Math.min(1.0, Math.max(0, calcStat(activeBase.pRes, this.trainStats.poisonResist, this.encStats.poisonResist, this.perkStats.poisonResist + this.jobAddStats.poisonResist, this.bonusStats.poisonResist, accum.add.poisonResist, this.jobMultipliers.poisonResist, this.trainMultipliers.poisonResist, this.encMultipliers.poisonResist, this.perkMultipliers.poisonResist, this.bonusMultipliers.poisonResist, 0))),
+                thorns: Math.min(1.0, Math.max(0, calcStat(activeBase.th, this.trainStats.thorns, this.encStats.thorns, this.perkStats.thorns + this.jobAddStats.thorns, this.bonusStats.thorns, accum.add.thorns, this.jobMultipliers.thorns, this.trainMultipliers.thorns, this.encMultipliers.thorns, this.perkMultipliers.thorns, this.bonusMultipliers.thorns, 0))),
+                expBonus: accum.add.expBonus,
+                curseReflect: this.bonusStats.curseReflect || 0,
+                breakdowns: {
+                    maxHp: makeLine('최대 체력', activeBase.hp + this.jobAddStats.maxHp, this.trainStats.maxHp, this.encStats.maxHp, this.perkStats.maxHp, this.bonusStats.maxHp, accum.add.maxHp, this.jobMultipliers.hp, this.trainMultipliers.hp, this.encMultipliers.hp, this.perkMultipliers.hp, this.bonusMultipliers.hp, accum.logs.maxHp, false),
+                    atk: makeLine('공격력', activeBase.atk + this.jobAddStats.atk, this.trainStats.atk, this.encStats.atk, this.perkStats.atk, this.bonusStats.atk, accum.add.atk, this.jobMultipliers.atk, this.trainMultipliers.atk, this.encMultipliers.atk, this.perkMultipliers.atk, this.bonusMultipliers.atk, accum.logs.atk, false),
+                    def: makeLine('방어력', activeBase.def + this.jobAddStats.def, this.trainStats.def, this.encStats.def, this.perkStats.def, this.bonusStats.def, accum.add.def, this.jobMultipliers.def, this.trainMultipliers.def, this.encMultipliers.def, this.perkMultipliers.def, this.bonusMultipliers.def, accum.logs.def, false),
+                    critRate: makeLine('치명타', Math.round((activeBase.crit + this.jobAddStats.critRate)*100), Math.round(this.trainStats.critRate*100), Math.round(this.encStats.critRate*100), Math.round(this.perkStats.critRate*100), Math.round(this.bonusStats.critRate*100), accum.add.critRate, this.jobMultipliers.critRate, this.trainMultipliers.critRate, this.encMultipliers.critRate, this.perkMultipliers.critRate, this.bonusMultipliers.critRate, accum.logs.critRate, true) + `<br><span style="color:#bdc3c7;">(최대 ${caps.crit * 100}%)</span>`,
+                    evasion: makeLine('회피율', Math.round((activeBase.ev + this.jobAddStats.evasion)*100), Math.round(this.trainStats.evasion*100), Math.round(this.encStats.evasion*100), Math.round(this.perkStats.evasion*100), Math.round(this.bonusStats.evasion*100), accum.add.evasion, this.jobMultipliers.evasion, this.trainMultipliers.evasion, this.encMultipliers.evasion, this.perkMultipliers.evasion, this.bonusMultipliers.evasion, accum.logs.evasion, true) + `<br><span style="color:#bdc3c7;">(최대 ${caps.ev * 100}%)</span>`,
+                    poison: makeLine('독 부여', activeBase.poi + this.jobAddStats.poison, this.trainStats.poison, this.encStats.poison, this.perkStats.poison, this.bonusStats.poison, accum.add.poison, this.jobMultipliers.poison, this.trainMultipliers.poison, this.encMultipliers.poison, this.perkMultipliers.poison, this.bonusMultipliers.poison, accum.logs.poison, false),
+                    curse: makeLine('저주', activeBase.cur + this.jobAddStats.curse, this.trainStats.curse, this.encStats.curse, this.perkStats.curse, this.bonusStats.curse, accum.add.curse, this.jobMultipliers.curse, this.trainMultipliers.curse, this.encMultipliers.curse, this.perkMultipliers.curse, this.bonusMultipliers.curse, accum.logs.curse, false),
+                    armorPen: makeLine('방어관통', Math.round(((this.job.armorPen||0) + this.jobAddStats.armorPen)*100), Math.round(this.trainStats.armorPen*100), Math.round(this.encStats.armorPen*100), Math.round(this.perkStats.armorPen*100), Math.round(this.bonusStats.armorPen*100), accum.add.armorPen, this.jobMultipliers.armorPen, this.trainMultipliers.armorPen, this.encMultipliers.armorPen, this.perkMultipliers.armorPen, this.bonusMultipliers.armorPen, accum.logs.armorPen, true),
+                    lifesteal: makeLine('피흡', Math.round((activeBase.ls + this.jobAddStats.lifesteal)*100), Math.round(this.trainStats.lifesteal*100), Math.round(this.encStats.lifesteal*100), Math.round(this.perkStats.lifesteal*100), Math.round(this.bonusStats.lifesteal*100), accum.add.lifesteal, this.jobMultipliers.lifesteal, this.trainMultipliers.lifesteal, this.encMultipliers.lifesteal, this.perkMultipliers.lifesteal, this.bonusMultipliers.lifesteal, accum.logs.lifesteal, true),
+                    poisonResist: makeLine('독 내성', Math.round((activeBase.pRes + this.jobAddStats.poisonResist)*100), Math.round(this.trainStats.poisonResist*100), Math.round(this.encStats.poisonResist*100), Math.round(this.perkStats.poisonResist*100), Math.round(this.bonusStats.poisonResist*100), accum.add.poisonResist, this.jobMultipliers.poisonResist, this.trainMultipliers.poisonResist, this.encMultipliers.poisonResist, this.perkMultipliers.poisonResist, this.bonusMultipliers.poisonResist, accum.logs.poisonResist, true),
+                    thorns: makeLine('가시', Math.round((activeBase.th + this.jobAddStats.thorns)*100), Math.round(this.trainStats.thorns*100), Math.round(this.encStats.thorns*100), Math.round(this.perkStats.thorns*100), Math.round(this.bonusStats.thorns*100), accum.add.thorns, this.jobMultipliers.thorns, this.trainMultipliers.thorns, this.encMultipliers.thorns, this.perkMultipliers.thorns, this.bonusMultipliers.thorns, accum.logs.thorns, true)
+                }
+            };
+        }
+    };
+}
+
+const Game = {
+    stage: 1,
+    isDarkMode: false,
+    combatSpeed: 1, 
+	combatId: 0,
+    combatState: { paused: true, aborted: false, pState: null, enemy: null, turn: 1, loopStarted: false },
+    shopSortType: 'default',
+    
+    init() {
+        resetPlayerInstance();
+        const bonusSelect = document.getElementById('starting-bonus');
+        bonusSelect.innerHTML = '';
+        DB.bonuses.forEach((bonus, index) => {
+            bonusSelect.innerHTML += `<option value="${index}">${bonus.name}</option>`;
+        });
+		if (this.hasSave()) {
+            document.getElementById('btn-continue').style.display = 'block';
+        } else {
+            document.getElementById('btn-continue').style.display = 'none';
+        }
+    },
+	
+	hasSave() {
+        return localStorage.getItem('rrpg_save') !== null;
+    },
+
+    saveGame() {
+        // 함수(메서드)는 JSON으로 변환되지 않으므로 순수 데이터만 묶어서 저장합니다.
+        const saveData = {
+            Player: Player,
+            stage: this.stage,
+            combatSpeed: this.combatSpeed
+        };
+        localStorage.setItem('rrpg_save', JSON.stringify(saveData));
+        alert('진행 상황이 성공적으로 저장되었습니다!');
+        
+        // 저장 후 초기 화면 이어하기 버튼 갱신을 위해 미리 세팅해 둡니다.
+        document.getElementById('btn-continue').style.display = 'block';
+    },
+
+    loadGame() {
+        const saveData = JSON.parse(localStorage.getItem('rrpg_save'));
+        if (saveData) {
+            resetPlayerInstance(); // Player 객체의 함수들을 살리기 위해 껍데기 먼저 생성
+            Object.assign(Player, saveData.Player); // 그 위에 저장된 순수 데이터를 덮어씌움
+            
+			Player.relics = Player.relics || [];
+			
+            this.stage = saveData.stage || 1;
+            this.combatSpeed = saveData.combatSpeed || 1;
+            
+            this.renderTown();
+        } else {
+            alert('저장된 게임이 없습니다.');
+        }
+    },
+
+    deleteSave() {
+        localStorage.removeItem('rrpg_save');
+        document.getElementById('btn-continue').style.display = 'none';
+    },
+
+    toggleTheme() {
+        this.isDarkMode = !this.isDarkMode;
+        document.body.classList.toggle('dark-mode', this.isDarkMode);
+        document.getElementById('theme-toggle').innerText = this.isDarkMode ? '☀️ 라이트 모드로 변경' : '🌙 다크 모드로 변경';
+    },
+
+    switchScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    },
+
+    showCreation() { this.switchScreen('screen-creation'); },
+
+    enterTownFromCreation() {
+        const nameInput = document.getElementById('player-name').value;
+        Player.name = nameInput.trim() === '' ? '김초보' : nameInput;
+        
+        const selectedBonus = DB.bonuses[document.getElementById('starting-bonus').value];
+        Player.startingBonusName = selectedBonus.name;
+        selectedBonus.apply(Player);
+        
+        Player.hp = Player.getStats().maxHp;
+        
+        this.renderTown();
+    },
+
+    gainItem(item, count = 1) {
+        if (item.type === 'loot') {
+            let existing = Player.inventory.find(i => i.id === item.id);
+            if (existing) existing.count = (existing.count || 1) + count;
+            else Player.inventory.push({...item, count: count});
+        } else {
+            Player.inventory.push({...item, count: 1});
+        }
+    },
+
+    renderStats(containerId) {
+        const stats = Player.getStats();
+        Player.capHp(stats);
+        
+        document.getElementById(containerId).innerHTML = `
+            <div style="color: #e67e22;"><strong>⚔️ 공격력:</strong> ${stats.atk}
+                <div class="stat-tooltip">${stats.breakdowns.atk}</div>
+            </div>
+            <div style="color: #3498db;"><strong>🛡️ 방어력:</strong> ${stats.def}
+                <div class="stat-tooltip">${stats.breakdowns.def}</div>
+            </div>
+            <div style="color: #f1c40f;"><strong>⚡ 치명타:</strong> ${Math.round(stats.critRate*100)}%
+                <div class="stat-tooltip">${stats.breakdowns.critRate}</div>
+            </div>
+            <div style="color: #95a5a6;"><strong>💨 회피율:</strong> ${Math.round(stats.evasion*100)}%
+                <div class="stat-tooltip">${stats.breakdowns.evasion}</div>
+            </div>
+            <div style="color: #9b59b6;"><strong>🗡️ 방어관통:</strong> ${Math.round(stats.armorPen*100)}%
+                <div class="stat-tooltip">${stats.breakdowns.armorPen}</div>
+            </div>
+            <div style="color: #e74c3c;"><strong>🩸 피흡:</strong> ${Math.round(stats.lifesteal*100)}%
+                <div class="stat-tooltip">${stats.breakdowns.lifesteal}</div>
+            </div>
+            <div style="color: var(--resist-color);"><strong>🛡️ 독 내성:</strong> ${Math.round(stats.poisonResist*100)}%
+                <div class="stat-tooltip">${stats.breakdowns.poisonResist}</div>
+            </div>
+            <div style="color: var(--thorns-color);"><strong>🌵 가시:</strong> ${Math.round(stats.thorns*100)}%
+                <div class="stat-tooltip">${stats.breakdowns.thorns}</div>
+            </div>
+            <div style="color: var(--poison-color);"><strong>☠️ 독 부여:</strong> ${stats.poison}
+                <div class="stat-tooltip">${stats.breakdowns.poison}</div>
+            </div>
+            <div style="color: var(--curse-color);"><strong>🔮 저주 부여:</strong> ${stats.curse}
+                <div class="stat-tooltip">${stats.breakdowns.curse}</div>
+            </div>
+        `;
+    },
+
+    renderTown() {
+        this.switchScreen('screen-town');
+        
+        let isNextBoss = (this.stage % 10 === 0);
+        let explorePanel = document.getElementById('panel-explore');
+        let stageInfo = document.getElementById('stage-info');
+        
+        if (isNextBoss) {
+            explorePanel.classList.add('boss-warning');
+            stageInfo.innerHTML = `<span style="color:var(--hp-color); font-weight:bold;">(⚠️ ${this.stage}층 보스 스테이지 경고!)</span>`;
+            document.getElementById('btn-explore').innerText = "🔥 보스 스테이지 진입";
+            document.getElementById('btn-explore').className = "btn btn-danger";
+        } else {
+            explorePanel.classList.remove('boss-warning');
+            stageInfo.innerHTML = `(스테이지 ${this.stage})`;
+            document.getElementById('btn-explore').innerText = "⚔️ 다음 스테이지 출발";
+            document.getElementById('btn-explore').className = "btn";
+        }
+
+        const stats = Player.getStats();
+        Player.capHp(stats);
+
+        document.getElementById('town-level-badge').innerText = `Lv.${Player.level}`;
+        document.getElementById('town-player-name').innerText = `${Player.name} (${Player.job.name})`;
+        document.getElementById('town-bonus-name').innerHTML = Player.startingBonusName;
+        
+        document.getElementById('town-lives-display').innerText = '❤️'.repeat(Player.lives) + '🖤'.repeat(Player.maxLives - Player.lives);
+        document.getElementById('town-gem').innerText = Player.gem;
+        document.getElementById('town-gold').innerText = Player.gold;
+
+        document.getElementById('town-hp-bar').style.width = `${Math.max(0, (Player.hp / stats.maxHp) * 100)}%`;
+        document.getElementById('town-hp-text').innerText = `${Math.floor(Player.hp)} / ${stats.maxHp}`;
+        document.getElementById('town-exp-bar').style.width = `${Math.min(100, (Player.exp / Player.maxExp) * 100)}%`;
+        document.getElementById('town-exp-text').innerText = `${Player.exp} / ${Player.maxExp}`;
+
+        this.renderStats('player-stats');
+
+        let trainCost = Player.getTrainCost(); 
+        document.getElementById('btn-train').innerText = `⚔️ 훈련하기 (${trainCost}G) - 무작위 스탯 증가`;
+		
+		const relicPanel = document.getElementById('town-relics-panel');
+        const relicContainer = document.getElementById('town-relics-container');
+        if (Player.relics && Player.relics.length > 0) {
+            relicPanel.style.display = 'block';
+            relicContainer.innerHTML = Player.relics.map(rId => {
+                let r = DB.relics[rId];
+                return `<div class="relic-item">${r.icon}<div class="tooltip"><strong style="color:var(--gold-color);">${r.name}</strong><br>${r.desc}</div></div>`;
+            }).join('');
+        } else {
+            relicPanel.style.display = 'none';
+        }
+    },
+
+    openInventory() {
+        this.renderInventoryModal();
+        document.getElementById('inventory-modal').classList.add('active');
+    },
+
+    closeInventory() {
+        document.getElementById('inventory-modal').classList.remove('active');
+        this.renderTown(); 
+    },
+
+    renderInventoryModal() {
+        let slots = [
+            { type: 'weapon', label: '무기', icon: '🗡️' },
+            { type: 'armor', label: '갑옷', icon: '👕' },
+            { type: 'accessory1', label: '장신구', icon: '💍' },
+            { type: 'accessory2', label: '장신구', icon: '💍' }
+        ];
+        
+        let equipHtml = '';
+        slots.forEach(s => {
+            let item = Player.equipped[s.type];
+            if(item) {
+                equipHtml += `<div class="equip-slot filled">
+                    <div class="slot-icon">${s.icon}</div>
+                    <div style="flex-grow: 1;">
+                        <div style="font-weight: bold; font-size: 15px;">${item.name}</div>
+                        <div style="font-size: 12px; color: var(--sub-text);">${item.desc}</div>
+                    </div>
+                    <button class="btn btn-small btn-danger" onclick="Game.equipAction(null, '${s.type}')">해제</button>
+                </div>`;
+            } else {
+                equipHtml += `<div class="equip-slot">
+                    <div class="slot-icon" style="opacity: 0.5;">+</div>
+                    <div style="color: var(--sub-text); font-weight: bold;">(+ ${s.icon}) ${s.label} 비어있음</div>
+                </div>`;
+            }
+        });
+        document.getElementById('modal-equip-slots').innerHTML = equipHtml;
+
+        let invHtml = '';
+        Player.inventory.forEach((item, index) => {
+            let typeIcon = '📦';
+            if(item.type === 'weapon') typeIcon = '🗡️';
+            if(item.type === 'armor') typeIcon = '👕';
+            if(item.type === 'accessory') typeIcon = '💍';
+            if(item.type === 'loot') typeIcon = '💰';
+            
+            let countText = (item.count > 1) ? `<div class="inv-count">${item.count}</div>` : '';
+            
+            let clickAction = item.type === 'loot' ? '' : `onclick="Game.equipAction(${index}, null)"`;
+
+            invHtml += `<div class="inv-item" ${clickAction}>
+                <div class="inv-name">${typeIcon} ${item.name}</div>
+                ${countText}
+                <div class="tooltip">${item.desc}</div>
+            </div>`;
+        });
+        document.getElementById('modal-inventory-grid').innerHTML = invHtml || '<p style="grid-column: 1/-1; text-align:center; color:var(--sub-text);">인벤토리가 비어있습니다.</p>';
+    },
+
+    equipAction(invIndex, unequipType) {
+        if(unequipType) {
+            if (Player.equipped[unequipType]) { 
+                this.gainItem(Player.equipped[unequipType]); 
+                Player.equipped[unequipType] = null; 
+            }
+        } else if(invIndex !== null) {
+            const item = Player.inventory[invIndex];
+            if (item.type === 'loot') {
+                return;
+            }
+            const type = item.type;
+            // [수정] 장신구일 경우 슬롯 1, 2를 순차적으로 확인하여 장착하는 로직
+            if (type === 'accessory') {
+                if (!Player.equipped.accessory1) {
+                    Player.equipped.accessory1 = {...item};
+                } else if (!Player.equipped.accessory2) {
+                    Player.equipped.accessory2 = {...item};
+                } else {
+                    // 두 슬롯이 모두 꽉 찼다면 1번 슬롯 장신구를 인벤토리로 되돌리고 새 것을 장착
+                    this.gainItem(Player.equipped.accessory1);
+                    Player.equipped.accessory1 = {...item};
+                }
+            } else {
+                // 무기나 방어구는 기존과 동일하게 장착
+                if (Player.equipped[type]) this.gainItem(Player.equipped[type]);
+                Player.equipped[type] = {...item}; 
+            }
+            Player.inventory.splice(invIndex, 1); 
+        }
+        const stats = Player.getStats();
+        Player.capHp(stats);
+        this.renderInventoryModal();
+    },
+
+    visitInn() {
+        if (Player.gold >= 20) {
+            const maxHp = Player.getStats().maxHp;
+            if(Player.hp >= maxHp) return alert("이미 체력이 가득 차 있습니다.");
+            Player.gold -= 20; Player.hp = maxHp;
+            alert("푹 쉬었습니다. 체력이 모두 회복되었습니다!");
+            this.renderTown();
+        } else alert("골드가 부족합니다.");
+    },
+
+    trainStats() {
+        let cost = Player.getTrainCost();
+        if (Player.gold < cost) {
+            alert(`골드가 부족합니다. (필요 골드: ${cost}G)`);
+            return;
+        }
+
+        let confirmTrain = confirm(`훈련을 진행하시겠습니까?\n필요 비용: ${cost}G`);
+        if (!confirmTrain) return;
+
+        Player.gold -= cost; 
+
+        // 매회 복리 스케일링
+        let scale = Math.pow(1.03, Player.trainCount); 
+        let mainBoost = 0.02 * scale; // 현재 스탯의 2%
+        let subBoost = 0.015 * scale; // 현재 스탯의 1.5%
+
+        Player.trainCount++;
+        
+        let stats = Player.getBaseStats();
+        let critCap = (Player.job.id === 'rogue') ? 0.90 : 0.60;
+        let evCap = (Player.job.id === 'rogue') ? 0.70 : 0.50;
+        let penCap = 1.0;
+        
+        let msg = ""; 
+        let pool = []; 
+
+        // 1. 공격력 집중 훈련 (현재 스탯 비례 고정 수치 증가)
+        pool.push(() => { 
+            // Math.max(1, ...)을 사용하여 소수점 버림 후 최소 1 이상은 무조건 오르도록 안전장치
+            let inc = Math.max(1, Math.floor(stats.atk * mainBoost));
+            Player.trainStats.atk += inc; 
+            msg = `공격력이 현재 수치의 ${(mainBoost * 100).toFixed(1)}% 만큼 상승했습니다.\n(증가한 수치: +${inc})`; 
+        });
+
+        // 2. 방어력 집중 훈련
+        pool.push(() => { 
+            let inc = Math.max(1, Math.floor(stats.def * mainBoost));
+            Player.trainStats.def += inc; 
+            msg = `방어력이 현재 수치의 ${(mainBoost * 100).toFixed(1)}% 만큼 상승했습니다.\n(증가한 수치: +${inc})`; 
+        });
+
+        // 3. 체력 집중 훈련
+        pool.push(() => { 
+            let inc = Math.max(1, Math.floor(stats.maxHp * mainBoost));
+            Player.trainStats.maxHp += inc; 
+            msg = `최대 체력이 현재 수치의 ${(mainBoost * 100).toFixed(1)}% 만큼 상승했습니다.\n(증가한 수치: +${inc})`; 
+        });
+
+        // 4. 공방 밸런스 훈련
+        pool.push(() => {
+            let incAtk = Math.max(1, Math.floor(stats.atk * subBoost));
+            let incDef = Math.max(1, Math.floor(stats.def * subBoost));
+            Player.trainStats.atk += incAtk; 
+            Player.trainStats.def += incDef; 
+            msg = `공격력과 방어력이 현재 수치의 ${(subBoost * 100).toFixed(1)}% 만큼 상승했습니다.\n(공격력 +${incAtk}, 방어력 +${incDef})`; 
+        });
+
+        // 5. 특수 스탯 (치명/회피/방관은 기존 방식처럼 %로 누적)
+        if (stats.critRate < critCap || stats.evasion < evCap) {
+            pool.push(() => { 
+                let incCrit = stats.critRate < critCap;
+                let incEv = stats.evasion < evCap;
+                let addVal = 0.02 + Math.min(0.03, Player.trainCount * 0.002); 
+                if (incCrit) Player.trainStats.critRate += addVal;
+                if (incEv) Player.trainStats.evasion += addVal;
+                msg = (incCrit && incEv) ? `치명타와 회피율이 각각 ${(addVal*100).toFixed(1)}% 상승했습니다.` : 
+                      (incCrit ? `치명타가 ${(addVal*100).toFixed(1)}% 상승했습니다.` : `회피율이 ${(addVal*100).toFixed(1)}% 상승했습니다.`);
+            });
+        }
+        if (stats.armorPen < penCap) {
+            pool.push(() => {
+                let addVal = 0.02 + Math.min(0.03, Player.trainCount * 0.002);
+                Player.trainStats.armorPen += addVal;
+                msg = `방어관통이 ${(addVal*100).toFixed(1)}% 상승했습니다.`;
+            });
+        }
+
+        if (pool.length === 0) {
+            pool.push(() => { 
+                let inc = Math.max(1, Math.floor(stats.maxHp * mainBoost));
+                Player.trainStats.maxHp += inc; 
+                msg = `최대 체력이 현재 수치의 ${(mainBoost * 100).toFixed(1)}% 만큼 상승했습니다.\n(증가한 수치: +${inc})`; 
+            });
+        }
+
+        let choice = pool[Math.floor(Math.random() * pool.length)];
+        
+        let oldHp = stats.maxHp;
+        choice();
+        let newStats = Player.getStats();
+
+        if (newStats.maxHp > oldHp) {
+            Player.hp += (newStats.maxHp - oldHp);
+        }
+        Player.hp = Math.min(Player.hp, newStats.maxHp);
+        
+        alert(`[훈련 ${Player.trainCount}회차 완료]\n훈련을 마쳤습니다.\n${msg}\n\n(다음 훈련 비용: ${Player.getTrainCost()}G)`);
+        this.renderTown();
+    },
+
+    openShop() { this.switchScreen('screen-shop'); this.renderShop(); },
+	
+	buyItem(itemId) {
+        const item = DB.items[itemId];
+        if (!item) return;
+
+        let actualPrice = Math.max(1, Math.floor(item.price * (1 - (Player.getExtraStat('shopDiscount') || 0))));
+
+        if (item.gemPrice) {
+            if (Player.gem < item.gemPrice) { alert("보석이 부족합니다."); return; }
+            Player.gem -= item.gemPrice;
+        } else {
+            if (Player.gold < actualPrice) { alert("골드가 부족합니다."); return; }
+            Player.gold -= actualPrice;
+        }
+
+        this.gainItem(item);
+        this.renderShop();
+    },
+	
+	sellItem(invIndex) {
+        const item = Player.inventory[invIndex];
+        if (!item) return;
+
+        // 보석 템과 일반 템 판매 로직 분리
+        if (item.gemPrice) {
+            let sellGem = Math.max(0, item.gemPrice - 1);
+            Player.gem += sellGem;
+        } else {
+            let sellPrice = Math.floor(item.price * 0.75);
+            let totalSellPrice = item.type === 'loot' ? sellPrice * item.count : sellPrice;
+            Player.gold += totalSellPrice;
+        }
+
+        Player.inventory.splice(invIndex, 1);
+        this.renderShop();
+    },
+
+    sortShop(type) {
+        this.shopSortType = type;
+        this.renderShop();
+    },
+
+    renderShop() {
+        document.getElementById('shop-gem').innerText = Player.gem;
+        document.getElementById('shop-gold').innerText = Player.gold;
+
+        // 필터 버튼 UI 업데이트
+        const filterTypes = ['default', 'weapon', 'armor', 'accessory'];
+        filterTypes.forEach(type => {
+            let btn = document.getElementById(`filter-${type}`);
+            if (btn) {
+                btn.className = (this.shopSortType === type) ? 'btn btn-small' : 'btn btn-small btn-gray';
+                btn.style.backgroundColor = (this.shopSortType === type) ? 'var(--accent)' : '';
+            }
+        });
+        
+        // 아이템 타입별 아이콘 매핑 헬퍼
+        const getTypeIcon = (type) => ({ weapon: '🗡️', armor: '👕', accessory: '💍', loot: '💰' }[type] || '📦');
+
+        // 개별 아이템 카드 HTML 생성 헬퍼
+        const createItemCardHtml = (item, priceHtml, btnAction, btnText, isDisabled = false) => `
+            <div class="item">
+                <div class="item-info">
+                    <span class="item-name">${getTypeIcon(item.type)} ${item.name} ${priceHtml}</span>
+                    <span class="item-desc">${item.desc}</span>
+                </div>
+                <button class="btn btn-small ${isDisabled ? '' : (btnText === '구매' ? 'btn-gold' : '')}" 
+                        ${isDisabled ? 'disabled' : ''} 
+                        onclick="${btnAction}">${btnText}</button>
+            </div>`;
+
+        // 1. [구매 리스트] 필터링 및 정렬
+        let catalog = [...DB.shopCatalog];
+        if (this.shopSortType !== 'default') {
+            catalog = catalog.filter(itemId => DB.items[itemId].type === this.shopSortType);
+            catalog.sort((a, b) => {
+                let priceA = DB.items[a].gemPrice ? DB.items[a].gemPrice * 10000 : DB.items[a].price;
+                let priceB = DB.items[b].gemPrice ? DB.items[b].gemPrice * 10000 : DB.items[b].price;
+                return priceA - priceB;
+            });
+        }
+
+        // 구매 리스트 렌더링
+        let buyHtml = catalog.map(itemId => {
+            const item = DB.items[itemId];
+            let actualPrice = Math.max(1, Math.floor(item.price * (1 - (Player.getExtraStat('shopDiscount') || 0))));
+            let canBuy = item.gemPrice ? Player.gem >= item.gemPrice : Player.gold >= actualPrice;
+            
+            let priceHtml = item.gemPrice 
+                ? `<span style="color:var(--gem-color)">(${item.gemPrice}💎)</span>` 
+                : `<span style="color:var(--gold-color)">(${actualPrice}G)</span>`;
+                
+            return createItemCardHtml(item, priceHtml, `Game.buyItem('${itemId}')`, '구매', !canBuy);
+        }).join('');
+        document.getElementById('shop-buy-list').innerHTML = buyHtml;
+
+        // 2. [판매 리스트] 렌더링
+        let sellHtml = Player.inventory.map((item, index) => {
+            let countStr = (item.type === 'loot' && item.count > 1) ? ` <span style="color:var(--gold-color);">x${item.count}</span>` : '';
+            let btnText = item.type === 'loot' ? '전부 판매' : '판매';
+            let sellHtmlText = '';
+
+            if (item.gemPrice) {
+                let sellGem = Math.max(0, item.gemPrice - 1);
+                sellHtmlText = `<span style="color:var(--gem-color)">(+${sellGem}💎)</span>`;
+            } else {
+                let sellPrice = Math.floor(item.price * 0.75);
+                let totalSellPrice = item.type === 'loot' ? sellPrice * item.count : sellPrice;
+                sellHtmlText = `<span style="color:var(--gold-color)">(+${totalSellPrice}G)</span>`;
+            }
+
+            // 아이템 이름에 수량 태그 결합
+            let itemProxy = { ...item, name: item.name + countStr };
+            return createItemCardHtml(itemProxy, sellHtmlText, `Game.sellItem(${index})`, btnText, false);
+        }).join('');
+        document.getElementById('shop-sell-list').innerHTML = sellHtml || '<p style="color:var(--sub-text);">판매할 아이템이 없습니다.</p>';
+    },
+
+    // --- 룬 시스템 ---
+    openRuneModal() {
+        Player.draftRunes = { ...Player.equippedRunes }; 
+        this.renderRuneModal();
+        document.getElementById('rune-modal').classList.add('active');
+    },
+
+    closeRuneModal() {
+        document.getElementById('rune-modal').classList.remove('active');
+        this.renderTown();
+    },
+
+    saveRunes() {
+        let cost = Player.hasSavedRunes ? 1 : 0;
+        if (Player.gem < cost) {
+            alert("보석이 부족하여 룬 설정을 저장할 수 없습니다.");
+            return;
+        }
+        // 안정적인 처리를 위한 트랜잭션 처리 구조 도입
+        try {
+            // 1. 드래프트 데이터를 임시 적용
+            const originalRunes = { ...Player.equippedRunes };
+            Player.equippedRunes = { ...Player.draftRunes };
+            
+            // 2. 스탯 연산 사전 검증 (오류 발생 시 여기서 중단되고 catch 블록으로 이동)
+            const stats = Player.getStats();
+            Player.capHp(stats);
+            
+            // 3. 연산 검증이 완벽히 통과한 경우에만 재화 차감 및 데이터 확정
+            Player.gem -= cost;
+            Player.hasSavedRunes = true;
+            
+            alert("룬 설정이 성공적으로 저장되었습니다!");
+            this.closeRuneModal();
+        } catch (error) {
+            console.error(error);
+            alert("룬 적용 및 스탯 연산 과정에서 시스템 에러가 감지되었습니다. 이전 설정으로 복구합니다.");
+        }
+    },
+
+    equipRune(runeId, type) {
+        if (type === 'main') {
+            Player.draftRunes.main = runeId;
+        } else {
+            if (Player.draftRunes.sub1 === runeId || Player.draftRunes.sub2 === runeId) {
+                if (Player.draftRunes.sub1 === runeId) Player.draftRunes.sub1 = null;
+                if (Player.draftRunes.sub2 === runeId) Player.draftRunes.sub2 = null;
+            } else {
+                if (!Player.draftRunes.sub1) Player.draftRunes.sub1 = runeId;
+                else if (!Player.draftRunes.sub2) Player.draftRunes.sub2 = runeId;
+                else Player.draftRunes.sub2 = runeId; 
+            }
+        }
+        this.renderRuneModal();
+    },
+
+    unequipRune(slot) {
+        Player.draftRunes[slot] = null;
+        this.renderRuneModal();
+    },
+
+    renderRuneModal() {
+        let equippedHtml = '';
+        ['main', 'sub1', 'sub2'].forEach((slot, index) => {
+            let rId = Player.draftRunes[slot];
+            let label = slot === 'main' ? '메인 룬' : `서브 룬 ${index}`;
+            if (rId) {
+                let r = DB.runes.main[rId] || DB.runes.sub[rId];
+                equippedHtml += `
+                    <div class="equip-slot filled" onclick="Game.unequipRune('${slot}')" style="margin-bottom:0;">
+                        <div class="slot-icon">${r.icon}</div>
+                        <div>
+                            <div style="font-weight:bold; font-size:15px; color:var(--accent);">${r.name}</div>
+                            <div style="font-size:12px; color:var(--sub-text);">${r.desc}</div>
+                        </div>
+                    </div>`;
+            } else {
+                equippedHtml += `
+                    <div class="equip-slot" style="margin-bottom:0;">
+                        <div class="slot-icon" style="opacity:0.3;">+</div>
+                        <div style="color:var(--sub-text); font-weight:bold;">${label} 비어있음</div>
+                    </div>`;
+            }
+        });
+        document.getElementById('modal-equipped-runes').innerHTML = equippedHtml;
+
+        let mainHtml = '';
+        for (let key in DB.runes.main) {
+            let r = DB.runes.main[key];
+            let isActive = Player.draftRunes.main === key ? 'active' : '';
+            mainHtml += `
+                <div class="rune-item ${isActive}" onclick="Game.equipRune('${key}', 'main')">
+                    ${r.icon}
+                    <div class="tooltip"><strong style="color:var(--gold-color);">${r.name}</strong><br>${r.desc}</div>
+                </div>`;
+        }
+        document.getElementById('modal-main-runes').innerHTML = mainHtml;
+
+        let subHtml = '';
+        for (let key in DB.runes.sub) {
+            let r = DB.runes.sub[key];
+            let isActive = (Player.draftRunes.sub1 === key || Player.draftRunes.sub2 === key) ? 'active' : '';
+            subHtml += `
+                <div class="rune-item ${isActive}" onclick="Game.equipRune('${key}', 'sub')">
+                    ${r.icon}
+                    <div class="tooltip"><strong style="color:var(--gold-color);">${r.name}</strong><br>${r.desc}</div>
+                </div>`;
+        }
+        document.getElementById('modal-sub-runes').innerHTML = subHtml;
+
+        let costText = Player.hasSavedRunes ? '(💎1 소모)' : '(1회 무료)';
+        document.getElementById('rune-save-cost').innerText = costText;
+    },
+
+    // --- 전투 기능 ---
+    enterCombat() {
+		this.combatId++; // [추가] 전투 진입 시마다 고유 ID 발급하여 이전 루프 폐기
+        let isBossStage = (this.stage % 10 === 0);
+        if (isBossStage) {
+            if(!confirm(`⚠️ 경고!\n다음 스테이지는 보스방입니다.\n진입하시겠습니까?`)) return;
+        } else {
+            // [추가] 일반 스테이지일 경우 9% 확률로 전투 대신 랜덤 인카운터 발생!
+            if (Math.random() < 0.09) {
+                this.triggerEncounter();
+                return; 
+            }
+        }
+        this.switchScreen('screen-combat');
+        document.getElementById('btn-return-town').style.display = 'none';
+        document.getElementById('btn-abort-combat').style.display = 'none';
+        document.getElementById('btn-restart-game').style.display = 'none';
+        document.getElementById('btn-toggle-speed').style.display = 'none';
+        document.getElementById('combat-log').innerHTML = '';
+        
+        document.getElementById('combat-lives-display').innerText = '❤️'.repeat(Player.lives) + '🖤'.repeat(Player.maxLives - Player.lives);
+
+        const titles = ["", "[브론즈] ", "[실버] ", "[골드] ", "[플래티넘] ", "[다이아몬드] ", "[마스터] ", "[그랜드마스터] ", "[챌린저] ", "[챔피언] ", "[레전더리] "];
+        const tens = Math.floor((this.stage - 1) / 10);
+        const prefix = tens < titles.length ? titles[tens] : "[GOAT] ";
+        
+        let scale = 1 + (this.stage - 1) * 0.22; 
+        if (this.stage >= 15) {
+            scale *= Math.pow(1.04, this.stage - 14);
+        }
+
+        let enemy;
+        if (isBossStage) {
+            document.getElementById('combat-title').innerText = "🔥 보스전 대기 중... 🔥";
+            document.getElementById('combat-title').style.color = "var(--hp-color)";
+            document.getElementById('enemy-panel').style.borderLeftColor = "var(--boss-color)";
+
+            if (this.combatState.bossEnemy && this.combatState.bossStage === this.stage) {
+                enemy = { ...this.combatState.bossEnemy };
+            } else {
+                let bossTemplate = DB.bosses[Math.floor(Math.random() * DB.bosses.length)]; 
+                let bossScale = 1 + (this.stage - 10) * 0.15;
+                if (this.stage >= 15) {
+                    bossScale *= Math.pow(1.04, this.stage - 14);
+                }
+                
+                enemy = {
+                    name: prefix + bossTemplate.name, 
+                    maxHp: Math.floor(bossTemplate.hp * bossScale), 
+                    hp: Math.floor(bossTemplate.hp * bossScale),
+                    atk: Math.floor(bossTemplate.atk * bossScale), 
+                    def: Math.floor(bossTemplate.def * bossScale),
+                    critRate: bossTemplate.critRate || 0, evasion: bossTemplate.evasion || 0,
+                    poisonStat: Math.floor((bossTemplate.poison || 0) * bossScale), 
+                    curseStat: Math.floor((bossTemplate.curse || 0) * bossScale),
+                    poisonResist: bossTemplate.poisonResist || 0, 
+                    thorns: 0,
+                    poisonStacks: 0, curseStacks: 0, block: 0,
+                    expGained: bossTemplate.exp,
+                    goldGained: Math.floor(bossTemplate.gold * bossScale), 
+                    lootId: bossTemplate.lootId,
+                    traits: [...(bossTemplate.traits || [])]
+                };
+                let expPct = 0.42 + Math.random() * 0.13;
+                enemy.expGained = Math.floor(Player.maxExp * expPct);
+                
+                this.combatState.bossEnemy = { ...enemy };
+                this.combatState.bossStage = this.stage;
+            }
+        } else {
+            document.getElementById('combat-title').innerText = "전투 대기 중...";
+            document.getElementById('combat-title').style.color = "var(--accent)";
+            document.getElementById('enemy-panel').style.borderLeftColor = "var(--hp-color)";
+
+            const baseMonster = DB.monsters[(this.stage - 1) % 10];
+			
+			const loopHp = 160;
+            const loopAtk = 12;
+            const loopDef = 3;
+        
+            enemy = {
+                name: prefix + baseMonster.name, 
+                maxHp: Math.floor((baseMonster.hp + loopHp * tens) * scale), 
+                hp: Math.floor((baseMonster.hp + loopHp * tens) * scale),
+                atk: Math.floor((baseMonster.atk + loopAtk * tens) * scale * 1.3), 
+                def: Math.floor((baseMonster.def + loopDef * tens) * scale),
+                critRate: baseMonster.critRate || 0, evasion: baseMonster.evasion || 0,
+                poisonStat: Math.floor((baseMonster.poison || 0) * scale), 
+                curseStat: Math.floor((baseMonster.curse || 0) * scale),
+                poisonResist: baseMonster.poisonResist || 0, 
+                thorns: 0,
+                poisonStacks: 0, curseStacks: 0, block: 0,
+                expGained: baseMonster.exp, 
+                goldGained: Math.floor((baseMonster.gold + (tens * 20)) * (1 + (tens * 0.5))), 
+                lootId: baseMonster.lootId,
+                traits: [...(baseMonster.traits || [])]
+            };
+            
+            let expPct = 0.26 + Math.random() * 0.21; 
+            enemy.expGained = Math.floor(Player.maxExp * expPct);
+        }
+
+        const pState = { stats: Player.getStats(), hp: Player.hp, poisonStacks: 0, curseStacks: 0, block: 0 };
+        document.getElementById('combat-player-name').innerText = Player.name;
+        document.getElementById('combat-player-traits').innerText = Player.job.id !== 'beginner' ? `[직업] ${Player.job.name}` : '';
+        document.getElementById('combat-enemy-name').innerText = enemy.name;
+        document.getElementById('combat-enemy-traits').innerText = enemy.traits && enemy.traits.length > 0 ? `[특성] ${enemy.traits.join(', ')}` : '';
+
+        this.combatState = { ...this.combatState, paused: true, aborted: false, pState: pState, enemy: enemy, turn: 1, loopStarted: false };
+        this.updateCombatUI(pState, enemy);
+        this.logCombat(`야생의 ${enemy.name}이(가) 나타났다! 전투 준비를 마쳤습니다.`, 'var(--sub-text)');
+        
+        document.getElementById('btn-abort-combat').style.display = 'inline-block';
+        document.getElementById('btn-toggle-speed').style.display = 'inline-block';
+        document.getElementById('btn-toggle-speed').innerText = `⏩ 속도: x${this.combatSpeed}`;
+        
+        const toggleBtn = document.getElementById('btn-toggle-combat');
+        toggleBtn.style.display = 'inline-block';
+        toggleBtn.innerText = "⚔️ 전투 시작";
+        toggleBtn.className = "btn btn-large btn-gold";
+    },
+
+    toggleSpeed() {
+        this.combatSpeed = this.combatSpeed >= 4 ? 1 : this.combatSpeed + 1;
+        document.getElementById('btn-toggle-speed').innerText = `⏩ 속도: x${this.combatSpeed}`;
+    },
+
+    abortCombat() {
+        this.combatState.aborted = true;
+        this.combatState.paused = false; 
+        this.renderTown();
+    },
+
+    toggleCombat() {
+        this.combatState.paused = !this.combatState.paused;
+        const btn = document.getElementById('btn-toggle-combat');
+        if (this.combatState.paused) {
+            document.getElementById('combat-title').innerText = "⏸️ 전투 일시 중지됨";
+            btn.innerText = "▶️ 계속 진행";
+            btn.className = "btn btn-large btn-gold";
+        } else {
+            document.getElementById('combat-title').innerText = "전투 진행 중...";
+            btn.innerText = "⏸️ 일시 중지";
+            btn.className = "btn btn-large";
+            if (!this.combatState.loopStarted && !this.combatState.aborted) {
+                this.combatState.loopStarted = true;
+                this.startCombatLoop();
+            }
+        }
+    },
+
+    async checkPause() {
+        while (this.combatState.paused && !this.combatState.aborted) { await this.sleep(100); }
+    },
+
+    async startCombatLoop() {
+        const currentCombatId = this.combatId; // 루프 시작 시점의 ID 기억
+        let pState = this.combatState.pState;
+        let enemy = this.combatState.enemy;
+
+        await this.checkPause();
+        if (this.combatId !== currentCombatId || this.combatState.aborted) return; // ID 불일치 시 루프 즉시 종료
+
+        document.getElementById('btn-abort-combat').style.display = 'none'; 
+        this.logCombat(`[전투 개시]`, 'var(--text-color)');
+		
+        Player.relics.forEach(rId => {
+            let r = DB.relics[rId];
+            if (r && r.onCombatStart) {
+                r.onCombatStart(enemy, (msg, color) => this.logCombat(msg, color));
+            }
+        });
+
+        while (pState.hp > 0 && enemy.hp > 0) {
+            pState.damageTakenThisTurn = 0;
+            enemy.damageTakenThisTurn = 0;
+
+            this.logCombat(`<br><strong>--- 턴 ${this.combatState.turn} ---</strong>`, 'var(--accent)');
+            
+            pState.block = pState.stats.def; 
+            enemy.block = enemy.def;
+            this.updateCombatUI(pState, enemy);
+            
+            await this.sleep(400); 
+            await this.checkPause();
+            if (this.combatId !== currentCombatId || this.combatState.aborted) return; // [방어 코드]
+
+            let poisonTriggered = false;
+            if (pState.poisonStacks > 0) {
+                let pRes = pState.stats.poisonResist || 0;
+                let actualDmg = pState.poisonStacks * Math.max(0, 1 - pRes);
+                pState.hp -= actualDmg;
+                pState.damageTakenThisTurn += actualDmg;
+                let blocked = pState.poisonStacks - actualDmg;
+                let resText = pRes > 0 ? ` (내성으로 ${blocked % 1 === 0 ? blocked : blocked.toFixed(1)} 방어)` : '';
+                let displayDmg = actualDmg % 1 === 0 ? actualDmg : actualDmg.toFixed(1);
+                this.logCombat(`☠️ [독] ${Player.name}이(가) ${displayDmg}의 독 피해를 입었습니다!${resText} (남은 체력: ${Math.max(0, Math.floor(pState.hp))})`, 'var(--poison-color)');
+                poisonTriggered = true;
+            }
+            if (enemy.poisonStacks > 0) {
+                let eRes = enemy.poisonResist || 0;
+                let actualDmg = enemy.poisonStacks * Math.max(0, 1 - eRes);
+                enemy.hp -= actualDmg;
+                let blocked = enemy.poisonStacks - actualDmg;
+                let resText = eRes > 0 ? ` (내성으로 ${blocked % 1 === 0 ? blocked : blocked.toFixed(1)} 방어)` : '';
+                let displayDmg = actualDmg % 1 === 0 ? actualDmg : actualDmg.toFixed(1);
+                this.logCombat(`☠️ [독] ${enemy.name}이(가) ${displayDmg}의 독 피해를 입었습니다!${resText} (남은 체력: ${Math.max(0, Math.floor(enemy.hp))})`, 'var(--poison-color)');
+                poisonTriggered = true;
+            }
+
+            if (poisonTriggered) {
+                this.updateCombatUI(pState, enemy);
+                await this.sleep(400);
+                await this.checkPause();
+                if (this.combatId !== currentCombatId || this.combatState.aborted) return; // [방어 코드]
+
+                if (pState.hp > 0 && pState.hp <= pState.curseStacks) { pState.hp = 0; this.logCombat(`🔮 저주의 낙인이 완성되었습니다... ${Player.name} 즉사!`, 'var(--curse-color)'); }
+                if (enemy.hp > 0 && enemy.hp <= enemy.curseStacks) { enemy.hp = 0; this.logCombat(`🔮 저주의 낙인이 완성되었습니다... ${enemy.name} 즉사!`, 'var(--curse-color)'); }
+            }
+            if(pState.hp <= 0 || enemy.hp <= 0) break;
+
+            await this.executeAttack(pState, enemy, true, currentCombatId); // [수정] ID 전달
+            if (this.combatId !== currentCombatId || this.combatState.aborted) return;
+
+            this.updateCombatUI(pState, enemy);
+            await this.sleep(600);
+            await this.checkPause();
+            if (this.combatId !== currentCombatId || this.combatState.aborted) return;
+            
+            if (enemy.hp <= 0 || pState.hp <= 0) break;
+
+            await this.executeAttack(enemy, pState, false, currentCombatId); // [수정] ID 전달
+            if (this.combatId !== currentCombatId || this.combatState.aborted) return;
+
+            this.updateCombatUI(pState, enemy);
+            await this.sleep(600);
+            await this.checkPause();
+            if (this.combatId !== currentCombatId || this.combatState.aborted) return;
+
+            if (pState.stats.curseReflect > 0 && pState.damageTakenThisTurn > 0) {
+                let reflectCurse = Math.floor(pState.damageTakenThisTurn * pState.stats.curseReflect);
+                if (reflectCurse >= 1 && enemy.hp > 0) {
+                    enemy.curseStacks += reflectCurse;
+                    this.logCombat(`🪆 [저주인형] 턴 동안 받은 피해로 인해 ${enemy.name}에게 저주가 ${reflectCurse} 중첩되었습니다!`, 'var(--curse-color)');
+                    if (enemy.hp <= enemy.curseStacks && enemy.hp > 0) {
+                        enemy.hp = 0;
+                        this.logCombat(`🔮 저주의 낙인이 완성되었습니다... ${enemy.name} 즉사!`, 'var(--curse-color)');
+                    }
+                    this.updateCombatUI(pState, enemy);
+                    await this.sleep(400);
+                    await this.checkPause();
+                    if (this.combatId !== currentCombatId || this.combatState.aborted) return;
+                }
+            }
+            if (pState.hp <= 0 || enemy.hp <= 0) break;
+            
+            this.combatState.turn++;
+        }
+
+        Player.hp = pState.hp;
+        document.getElementById('btn-toggle-combat').style.display = 'none'; 
+        
+        let expMult = Player.expMultiplier + (Player.bonusStats.expBonus || 0) + (pState.stats.expBonus || 0);
+        let expBonusStr = expMult > 1 ? ` <span style="font-size:12px; color:var(--sub-text);">(+${Math.round((expMult-1)*100)}% 획득량 증가)</span>` : '';
+
+        if (Player.hp <= 0.99) {
+            Player.lives--; 
+            document.getElementById('combat-lives-display').innerText = '❤️'.repeat(Player.lives) + '🖤'.repeat(Player.maxLives - Player.lives);
+            
+            if (Player.lives > 0) {
+                let defeatExpPct = 0.43 + Math.random() * 0.22;
+                let defeatExp = Math.floor(Player.maxExp * defeatExpPct * expMult);
+                Player.exp += defeatExp;
+
+                this.logCombat(`<br><strong>[패배] 눈앞이 깜깜해졌습니다... 목숨을 1개 잃고 마을로 간신히 도망칩니다.</strong>`, 'var(--hp-color)');
+                this.logCombat(`전투의 교훈으로 경험치 ${defeatExp} 획득!${expBonusStr}`, 'var(--exp-color)');
+                
+                Player.hp = pState.stats.maxHp; 
+                document.getElementById('btn-return-town').innerText = "마을로 돌아가기";
+                document.getElementById('btn-return-town').style.display = 'inline-block'; 
+            } else {
+                this.logCombat(`<br><strong>[게임 오버] 모든 목숨을 소진했습니다. 용사의 여정이 여기서 막을 내립니다.</strong>`, 'var(--hp-color)');
+                document.getElementById('btn-restart-game').style.display = 'inline-block';
+				this.deleteSave();
+            }
+        } else {
+            let finalExp = Math.floor(enemy.expGained * expMult);
+            let healAmount = Math.floor(pState.stats.maxHp / 8); 
+            Player.hp += healAmount;
+            Player.capHp(); // [적용] 중앙 통제 메서드 사용
+			
+			Player.relics.forEach(rId => {
+                let r = DB.relics[rId];
+                if (r && r.onCombatVictory) {
+                    r.onCombatVictory(Player, pState, (msg, color) => this.logCombat(msg, color));
+                }
+            });
+			
+            this.logCombat(`<br><strong>[승리] ${enemy.name}을(를) 물리쳤습니다!</strong>`, 'var(--btn-bg)');
+            this.logCombat(`전투 종료 후 휴식하여 체력을 ${healAmount} 회복했습니다.`, '#27ae60');
+            
+            let goldBonus = Player.getExtraStat('goldBonus') || 0;
+            let finalGold = Math.floor(enemy.goldGained * (1 + goldBonus));
+            this.logCombat(`경험치 ${finalExp} 획득!${expBonusStr} | 골드 ${finalGold} 획득!`, 'var(--gold-color)');
+            
+            let dropLoops = 1 + Math.floor((this.stage - 1) / 10) * 3;
+            let baseLootCount = Math.floor(Math.random() * 5) + 1;
+            let finalLootCount = baseLootCount + dropLoops - 1;
+            
+            if (enemy.lootId) {
+                let lootItem = DB.items[enemy.lootId];
+                this.gainItem(lootItem, finalLootCount);
+                this.logCombat(`💰 전리품 [${lootItem.name}] ${finalLootCount}개를 획득했습니다!`, '#f1c40f');
+            }
+
+            let itemDropChance = 0.05 * (1 + (Player.getExtraStat('itemDropMult') || 0));
+            if (Math.random() < itemDropChance) {
+                let dropPool = [];
+                DB.shopCatalog.forEach(itemId => {
+                    let item = DB.items[itemId];
+                    if (item.gemPrice || item.noDrop) return; 
+
+                    let weight = 100;
+                    if (item.price >= 80 && item.price <= 100) {
+                        weight = Math.floor(100 * Math.pow(80 / item.price, 2));
+                    } else if (item.price > 100) {
+                        weight = Math.floor(60 * Math.pow(100 / item.price, 3));
+                    }
+                    if (weight < 1) weight = 1;
+
+                    if (itemId === 'plate_armor') weight = Math.floor(weight * 0.3);
+                    for(let i=0; i<weight; i++) dropPool.push(item);
+                });
+                if(dropPool.length > 0) {
+                    let dropItem = dropPool[Math.floor(Math.random() * dropPool.length)];
+                    this.gainItem(dropItem);
+                    this.logCombat(`🎁 장비 [${dropItem.name}]을(를) 획득했습니다!`, '#f39c12');
+                }
+            }
+
+            let gemDropChance = 0.12 * (1 + (Player.getExtraStat('gemDropMult') || 0));
+            if (Math.random() < gemDropChance) {
+                Player.gem += 1;
+                this.logCombat(`💎 영롱한 빛을 내는 [보석]을 1개 획득했습니다!`, 'var(--gem-color)');
+            }
+
+            Player.exp += finalExp; 
+            Player.gold += finalGold; 
+            this.stage++;
+            document.getElementById('btn-return-town').innerText = "마을로 돌아가기";
+            document.getElementById('btn-return-town').style.display = 'inline-block';
+        }
+    },
+
+    async executeAttack(attacker, defender, isPlayer, currentCombatId) {
+        const attackerName = isPlayer ? Player.name : attacker.name;
+        const defenderName = isPlayer ? defender.name : Player.name;
+        const atkStat = isPlayer ? attacker.stats.atk : attacker.atk;
+        let evasionStat = isPlayer ? (defender.evasion || 0) : defender.stats.evasion; 
+        let critStat = isPlayer ? attacker.stats.critRate : (attacker.critRate || 0); 
+        let armorPen = isPlayer ? attacker.stats.armorPen : (attacker.armorPen || 0);
+        
+        if (Math.random() < evasionStat) {
+            this.logCombat(`💨 ${defenderName}이(가) 공격을 회피했습니다!`, 'var(--sub-text)'); return;
+        }
+
+        let isCrit = Math.random() < critStat;
+        let critMultiplier = (isPlayer && Player.job.id === 'rogue') ? 2.5 : 1.5; // 도적 전용 치명타 배율 적용
+        let finalAtk = isCrit ? atkStat * critMultiplier : atkStat;
+        
+        let effectiveBlock = Math.max(0, Math.floor(defender.block * Math.max(0, 1 - armorPen)));
+        let dmgToHp = Math.max(0, finalAtk - effectiveBlock);
+        let dmgToBlock = Math.min(defender.block, finalAtk); 
+        
+        if (defender.block > 0) {
+            defender.block -= dmgToBlock;
+            this.updateCombatUI(this.combatState.pState, this.combatState.enemy);
+            if (dmgToHp > 0) {
+                await this.sleep(300); 
+				if (this.combatId !== currentCombatId || this.combatState.aborted) return;
+            }
+        }
+
+        if (dmgToHp > 0) {
+            defender.hp -= dmgToHp;
+            defender.damageTakenThisTurn = (defender.damageTakenThisTurn || 0) + dmgToHp;
+        }
+
+        let logMsg = `${attackerName}의 공격! ${defenderName}에게 ${Math.floor(dmgToHp)}의 체력 피해! (남은 체력: ${Math.max(0, Math.floor(defender.hp))})`;
+        if (isCrit) logMsg += ` <strong>(⚡치명타!)</strong>`;
+        if (dmgToBlock > 0) logMsg += ` <span style="font-size:12px;color:var(--block-color)">(🛡️방어력 ${Math.floor(dmgToBlock)} 소모)</span>`;
+        this.logCombat(logMsg, 'var(--text-color)');
+
+        let lifestealStat = isPlayer ? attacker.stats.lifesteal : (attacker.lifesteal || 0);
+        let heal = Math.floor(dmgToHp * lifestealStat);
+        if (heal > 0 && attacker.hp > 0) {
+            attacker.hp = Math.min(isPlayer ? attacker.stats.maxHp : attacker.maxHp, attacker.hp + heal);
+            this.logCombat(`<span style="color:var(--hp-color);">🩸 피흡! ${attackerName}이(가) 체력을 ${heal} 회복했습니다.</span>`, 'var(--text-color)');
+        }
+
+        let poisonApply = isPlayer ? attacker.stats.poison : attacker.poisonStat;
+        if (poisonApply > 0) {
+            defender.poisonStacks += poisonApply;
+            this.logCombat(`☠️ ${defenderName}에게 독이 ${poisonApply} 중첩되었습니다.`, 'var(--poison-color)');
+        }
+        
+        let thornsStat = isPlayer ? (defender.thorns || 0) : (defender.stats.thorns || 0);
+        if (thornsStat > 0 && (dmgToHp > 0 || dmgToBlock > 0)) {
+            let thornsDmg = Math.floor((dmgToHp + dmgToBlock) * thornsStat);
+            if (thornsDmg > 0) {
+                attacker.hp -= thornsDmg;
+                attacker.damageTakenThisTurn = (attacker.damageTakenThisTurn || 0) + thornsDmg;
+                this.logCombat(`🌵 [가시] ${defenderName}의 방어! ${attackerName}이(가) ${thornsDmg}의 반사 피해를 입었습니다! (남은 체력: ${Math.max(0, Math.floor(attacker.hp))})`, 'var(--thorns-color)');
+            }
+        }
+        let curseApply = isPlayer ? attacker.stats.curse : (attacker.curseStat || 0);
+        if (curseApply > 0) {
+            defender.curseStacks += curseApply;
+            this.logCombat(`🔮 ${defenderName}에게 저주가 ${curseApply} 중첩되었습니다.`, 'var(--curse-color)');
+        }
+
+        // [추가] 즉사 판정 (공격자, 방어자 모두 데미지/저주 변동 후 체크)
+        if (defender.curseStacks > 0 && defender.hp <= defender.curseStacks && defender.hp > 0) {
+            defender.hp = 0;
+            this.logCombat(`🔮 저주의 낙인이 완성되었습니다... ${defenderName} 즉사!`, 'var(--curse-color)');
+        }
+        if (attacker.curseStacks > 0 && attacker.hp <= attacker.curseStacks && attacker.hp > 0) {
+            attacker.hp = 0;
+            this.logCombat(`🔮 저주의 낙인이 완성되었습니다... ${attackerName} 즉사!`, 'var(--curse-color)');
+        }
+    },
+
+    updateCombatUI(pState, eState) {
+        const applyVisuals = (prefix, state, maxHp) => {
+            let hpPct = Math.max(0, (state.hp / maxHp) * 100);
+            document.getElementById(prefix + '-hp-bar').style.width = hpPct + '%';
+            
+            // [저주] 왼쪽에서 오른쪽으로 차오르는 UI
+            let cursePct = Math.min(100, (state.curseStacks / maxHp) * 100);
+            document.getElementById(prefix + '-curse-bar').style.width = cursePct + '%';
+            
+            let poisonDmg = Math.min(state.poisonStacks, state.hp);
+            let poisonLeftPct = Math.max(0, ((state.hp - poisonDmg) / maxHp) * 100);
+            let poisonWidthPct = (poisonDmg / maxHp) * 100;
+            
+            document.getElementById(prefix + '-poison-bar').style.left = poisonLeftPct + '%';
+            document.getElementById(prefix + '-poison-bar').style.width = poisonWidthPct + '%';
+            
+            let blockPct = (state.block / maxHp) * 100;
+            let blockLeft = Math.max(0, hpPct - blockPct); 
+            document.getElementById(prefix + '-block-bar').style.left = blockLeft + '%';
+            document.getElementById(prefix + '-block-bar').style.width = blockPct + '%';
+            
+            document.getElementById(prefix + '-hp-text').innerText = `HP: ${Math.floor(state.hp)} / ${maxHp} | 🛡️방어력: ${Math.floor(state.block)}`;
+            
+            let statusArr = [];
+            if (state.poisonStacks > 0) statusArr.push(`☠️ 독: ${state.poisonStacks}`);
+            if (state.curseStacks > 0) statusArr.push(`🔮 저주: ${state.curseStacks}`);
+            document.getElementById(prefix + '-status').innerText = statusArr.join(' | ');
+        };
+
+        applyVisuals('combat-player', pState, pState.stats.maxHp);
+        applyVisuals('combat-enemy', eState, eState.maxHp);
+    },
+
+    logCombat(msg, color) {
+        const logBox = document.getElementById('combat-log');
+        logBox.innerHTML += `<div style="color: ${color}; margin-bottom:4px;">${msg}</div>`;
+        logBox.scrollTop = logBox.scrollHeight;
+    },
+
+    sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms / this.combatSpeed)); },
+
+    returnToTown() {
+        if (Player.exp >= Player.maxExp) {
+            this.triggerLevelUp();
+        } else {
+            this.renderTown();
+        }
+    },
+
+    restartGame() {
+        this.stage = 1;
+        this.init();
+        this.switchScreen('screen-lobby');
+    },
+
+    triggerLevelUp() {
+        Game.isLevelingUpProcessing = false; 
+
+        Player.level++;
+        Player.exp -= Player.maxExp;
+        Player.maxExp = Math.floor(Player.maxExp * 1.12); 
+        
+        let oldMaxHp = Player.getStats().maxHp;
+        
+        let pureBaseHp = Player.job.hp; 
+        Player.jobAddStats.maxHp += Math.floor(pureBaseHp * 0.20);
+
+        let newMaxHp = Player.getStats().maxHp;
+
+        Player.hp += (newMaxHp - oldMaxHp);
+        Player.hp = Math.min(newMaxHp, Player.hp + 20); 
+
+        this.switchScreen('screen-levelup');
+        let choices = [];
+        
+        const stats = Player.getStats();
+        const critCap = (Player.job.id === 'rogue') ? 0.90 : 0.60;
+        const evCap = (Player.job.id === 'rogue') ? 0.70 : 0.50;
+
+        // [핵심 추가] 한계치에 도달한 스탯 퍽 스마트 필터링 로직
+        const availablePerks = DB.perks.filter(p => {
+            if (p.condition && !p.condition(Player)) return false;
+            
+            // 직업 전직 카드는 제외하고 일반/특화 퍽만 검사
+            if (p.type !== 'job_change') {
+                const applyStr = p.apply.toString();
+                // 퍽 코드 안에 += 또는 *= 로 스탯을 '증가'시키는 로직이 있으면서, 해당 스탯이 이미 한계치라면 목록에서 삭제
+                if ((applyStr.includes('critRate +=') || applyStr.includes('critRate *=')) && stats.critRate >= critCap) return false;
+                if ((applyStr.includes('evasion +=') || applyStr.includes('evasion *=')) && stats.evasion >= evCap) return false;
+                if ((applyStr.includes('armorPen +=') || applyStr.includes('armorPen *=')) && stats.armorPen >= 1.0) return false;
+                if ((applyStr.includes('poisonResist +=') || applyStr.includes('poisonResist *=')) && stats.poisonResist >= 1.0) return false;
+                if ((applyStr.includes('thorns +=') || applyStr.includes('thorns *=')) && stats.thorns >= 1.0) return false;
+            }
+            return true;
+        });
+        
+        const specialPerks = availablePerks.filter(p => p.type === 'special' || p.type === 'job_change');
+        const commonPerks = availablePerks.filter(p => p.type === 'common');
+        
+        let shuffledSpecial = specialPerks.sort(() => 0.5 - Math.random());
+        let shuffledCommon = commonPerks.sort(() => 0.5 - Math.random());
+        
+        if (shuffledSpecial.length > 0) choices.push(shuffledSpecial[0]);
+        if (shuffledCommon.length > 0) choices.push(shuffledCommon[0]);
+        let remainingPool = [...shuffledSpecial.slice(1), ...shuffledCommon.slice(1)];
+        
+        let extra = remainingPool.sort(() => 0.5 - Math.random())[0];
+        if (extra) choices.push(extra);
+        
+        while(choices.length < 3 && commonPerks.length > 0) {
+             let fill = commonPerks[Math.floor(Math.random()*commonPerks.length)];
+             if(!choices.includes(fill)) choices.push(fill);
+             else break;
+        }
+
+        choices = choices.sort(() => 0.5 - Math.random());
+        const container = document.getElementById('perk-choices');
+        container.innerHTML = '';
+        
+        choices.forEach(perk => {
+            const card = document.createElement('div');
+            card.className = 'perk-card';
+            
+            if (perk.jobId) {
+                if (perk.type === 'job_change') card.classList.add(`job-card-${perk.jobId}`);
+                else card.classList.add(`card-${perk.jobId}`);
+            }
+            
+            if(perk.type === 'job_change') {
+                card.innerHTML = `<div class="job-tag">CLASS CHANGE</div><h3 style="margin-top:10px; margin-bottom:10px;">${perk.name}</h3><p style="color:var(--sub-text); font-weight:bold; margin:0;">${perk.desc}</p>`;
+            } else {
+                card.innerHTML = `<h3 style="margin-bottom:10px;">${perk.name}</h3><p style="color:var(--sub-text); margin:0;">${perk.desc}</p>`;
+            }
+            
+            card.onclick = () => { 
+                if (Game.isLevelingUpProcessing) return; 
+                Game.isLevelingUpProcessing = true;      
+                
+                perk.apply(Player); 
+                this.renderStats('levelup-player-stats');
+                
+                setTimeout(() => {
+                    Game.returnToTown(); 
+                }, 150);
+            };
+            container.appendChild(card);
+        });
+        
+        this.renderStats('levelup-player-stats');
+    },
+
+    // --- 랜덤 인카운터 로직 ---
+    triggerEncounter() {
+        this.switchScreen('screen-encounter');
+        
+        // DB에서 랜덤으로 이벤트 하나 뽑기
+        this.currentEncounter = DB.encounters[Math.floor(Math.random() * DB.encounters.length)];
+        
+        document.getElementById('enc-title').innerHTML = this.currentEncounter.title;
+        document.getElementById('enc-desc').innerHTML = this.currentEncounter.desc;
+        document.getElementById('enc-result').style.display = 'none'; // 결과창 숨기기
+        
+        let choicesHtml = '';
+        this.currentEncounter.choices.forEach((choice, idx) => {
+            choicesHtml += `<button class="btn btn-large" style="width: 100%; max-width: 450px;" onclick="Game.resolveEncounter(${idx})">${choice.text}</button>`;
+        });
+        
+        document.getElementById('enc-choices').innerHTML = choicesHtml;
+        document.getElementById('enc-choices').style.display = 'flex'; // 선택지 보이기
+    },
+
+    resolveEncounter(choiceIdx) {
+        document.getElementById('enc-choices').style.display = 'none'; // 선택지 숨기기
+        
+        // 선택한 액션 실행 후 결과 텍스트 받아오기
+        let resultMsg = this.currentEncounter.choices[choiceIdx].action();
+        
+        // 혹시 스탯이나 체력이 변동되었을 수 있으므로 보정
+        const stats = Player.getStats();
+        Player.capHp(stats);
+        
+        document.getElementById('enc-result-text').innerHTML = resultMsg;
+        document.getElementById('enc-result').style.display = 'block'; // 결과창 띄우기
+    },
+
+    finishEncounter() {
+        // 인카운터가 끝나면 전투를 이긴 것과 동일하게 스테이지 1 증가
+        this.stage++;
+        
+        // 이벤트 완료 보상으로 소량의 경험치 지급 (최대치의 15%)
+        let gainExp = Math.floor(Player.maxExp * 0.15);
+        Player.exp += gainExp;
+        
+        alert(`탐험을 무사히 마치고 경험치 ${gainExp}을 획득했습니다.`);
+        
+        // 레벨업 체크 후 마을로 돌아가기
+        this.returnToTown();
+    }
+};
+
+window.onload = () => { Game.init(); };
+</script>
+</body>
+</html>
